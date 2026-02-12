@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Help & Support - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-question-circle"></i> Help & Support</h2>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Dashboard
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Contact Information -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-telephone"></i> Contact Information</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">Academic Office</h6>
+                    <p class="mb-3">
+                        <i class="bi bi-envelope"></i> academic@tlc.ac.tz<br>
+                        <i class="bi bi-telephone"></i> +255 123 456 789<br>
+                        <i class="bi bi-clock"></i> Mon-Fri: 8:00 AM - 5:00 PM
+                    </p>
+
+                    <h6 class="text-primary">Accounts Office</h6>
+                    <p class="mb-3">
+                        <i class="bi bi-envelope"></i> accounts@tlc.ac.tz<br>
+                        <i class="bi bi-telephone"></i> +255 123 456 790<br>
+                        <i class="bi bi-clock"></i> Mon-Fri: 8:00 AM - 4:00 PM
+                    </p>
+
+                    <h6 class="text-primary">Accommodation Office</h6>
+                    <p class="mb-3">
+                        <i class="bi bi-envelope"></i> accommodation@tlc.ac.tz<br>
+                        <i class="bi bi-telephone"></i> +255 123 456 791<br>
+                        <i class="bi bi-clock"></i> Mon-Fri: 8:00 AM - 5:00 PM
+                    </p>
+
+                    <h6 class="text-primary">IT Support</h6>
+                    <p class="mb-0">
+                        <i class="bi bi-envelope"></i> itsupport@tlc.ac.tz<br>
+                        <i class="bi bi-telephone"></i> +255 123 456 792<br>
+                        <i class="bi bi-clock"></i> Mon-Fri: 8:00 AM - 6:00 PM
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-question-circle"></i> Frequently Asked Questions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="faqAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                    How do I check my results?
+                                </button>
+                            </h2>
+                            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Go to the "My Results" page from your dashboard to view all your exam results and grades.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                    How do I make a payment?
+                                </button>
+                            </h2>
+                            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Visit the "Payments & Invoices" page to view your outstanding balance. Make payment to the college bank account and present the receipt to the accounts office.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                    How do I change my password?
+                                </button>
+                            </h2>
+                            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Go to your profile page and use the "Change Password" section to update your password. Make sure to use a strong password.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                    Who do I contact for accommodation issues?
+                                </button>
+                            </h2>
+                            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Contact the accommodation office at accommodation@tlc.ac.tz or call +255 123 456 791 during office hours.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                                    How do I view my class timetable?
+                                </button>
+                            </h2>
+                            <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Go to the "Timetable" page from your dashboard. You can also check with your department for the latest schedule updates.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-link-45deg"></i> Quick Links</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('student.courses') }}" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-book"></i> My Courses
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('student.results') }}" class="btn btn-outline-success w-100">
+                        <i class="bi bi-clipboard-data"></i> My Results
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('student.payments') }}" class="btn btn-outline-warning w-100">
+                        <i class="bi bi-cash-stack"></i> Payments
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('student.profile') }}" class="btn btn-outline-info w-100">
+                        <i class="bi bi-person"></i> My Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Contact -->
+    <div class="alert alert-danger mt-4">
+        <h5 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Emergency Contact</h5>
+        <p class="mb-0">
+            For urgent matters or emergencies, contact the security office at: <strong>+255 123 456 700</strong> (24/7)
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Students{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Students</h2>
+                    <p class="text-muted mb-0">
+                        {% if program %}
+                            <i class="fas fa-graduation-cap me-2"></i>{{ program.program_name }}
+                        {% endif %}
+                    </p>
+                </div>
+                <a href="{{ url_for('lecturer.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('lecturer.students') }}" class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" 
+                                   placeholder="Search by name, student ID, or email" 
+                                   value="{{ search }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Subject</label>
+                            <select name="subject" class="form-select">
+                                <option value="">All Subjects</option>
+                                {% for subject in subjects %}
+                                <option value="{{ subject.id }}" {% if selected_subject == subject.id %}selected{% endif %}>
+                                    {{ subject.subject_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Year of Study</label>
+                            <select name="year" class="form-select">
+                                <option value="">All Years</option>
+                                <option value="1" {% if selected_year == 1 %}selected{% endif %}>Year 1</option>
+                                <option value="2" {% if selected_year == 2 %}selected{% endif %}>Year 2</option>
+                                <option value="3" {% if selected_year == 3 %}selected{% endif %}>Year 3</option>
+                                <option value="4" {% if selected_year == 4 %}selected{% endif %}>Year 4</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-1"></i>Filter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    {% if students_list %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Student ID</th>
+                                        <th>Full Name</th>
+                                        <th>Email</th>
+                                        <th>Year</th>
+                                        <th>Enrollments</th>
+                                        <th>Avg Score</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in students_list %}
+                                    <tr>
+                                        <td><strong>{{ item.student.student_id }}</strong></td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-circle me-2">
+                                                    {{ item.student.full_name[0].upper() }}
+                                                </div>
+                                                {{ item.student.full_name }}
+                                            </div>
+                                        </td>
+                                        <td>{{ item.student.email }}</td>
+                                        <td>
+                                            {% if item.student.year_of_study %}
+                                            <span class="badge bg-secondary">Year {{ item.student.year_of_study }}</span>
+                                            {% else %}
+                                            <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">{{ item.enrollments|length }} Subjects</span>
+                                        </td>
+                                        <td>
+                                            {% if item.avg_score %}
+                                                <span class="badge 
+                                                    {% if item.avg_score >= 70 %}bg-success
+                                                    {% elif item.avg_score >= 50 %}bg-warning
+                                                    {% else %}bg-danger{% endif %}">
+                                                    {{ "%.1f"|format(item.avg_score) }}%
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">No results</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('lecturer.student_detail', student_id=item.student.id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye me-1"></i>View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if students.pages > 1 %}
+                        <nav aria-label="Page navigation" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                <li class="page-item {% if not students.has_prev %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('lecturer.students', page=students.prev_num, search=search, subject=selected_subject, year=selected_year) }}">
+                                        Previous
+                                    </a>
+                                </li>
+                                
+                                {% for page_num in students.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                    {% if page_num %}
+                                        <li class="page-item {% if page_num == students.page %}active{% endif %}">
+                                            <a class="page-link" href="{{ url_for('lecturer.students', page=page_num, search=search, subject=selected_subject, year=selected_year) }}">
+                                                {{ page_num }}
+                                            </a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                <li class="page-item {% if not students.has_next %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('lecturer.students', page=students.next_num, search=search, subject=selected_subject, year=selected_year) }}">
+                                        Next
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-user-graduate fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Students Found</h4>
+                            <p class="text-muted">No students match your search criteria.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-circle {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+</style>
+{% endblock %}

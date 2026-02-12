@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Manage Amount - Settings{% endblock %}
+
+{% block content %}
+
+<h3>{{ 'Update' if setting else 'Add New' }} Amount</h3>
+
+<form method="POST">
+    <div class="mb-3">
+        <label for="amount" class="form-label">Amount</label>
+        <input type="number" step="0.01" class="form-control" name="amount" id="amount"
+               value="{{ setting.amount if setting else '' }}" placeholder="Enter amount">
+    </div>
+    <button type="submit" class="btn btn-primary">
+        {{ 'Update' if setting else 'Add' }}
+    </button>
+</form>
+
+{% endblock %}

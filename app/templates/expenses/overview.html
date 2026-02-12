@@ -1,0 +1,170 @@
+<!-- templates/expenses/overview.html -->
+{% extends "base.html" %}
+{% block title %}Financial Overview{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-3"><i class="bi bi-graph-up me-2"></i>Financial Overview</h2>
+            
+            <!-- Date Range Filter -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date" 
+                                   value="{{ start_date.strftime('%Y-%m-%d') if start_date else '' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date" 
+                                   value="{{ end_date.strftime('%Y-%m-%d') if end_date else '' }}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-funnel me-1"></i>Filter
+                            </button>
+                            <a href="{{ url_for('expenses.financial_overview') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Reset
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-white bg-success">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-cash-stack me-2"></i>Academic & Other Fees
+                            </h6>
+                            <h3 class="mb-0">TZS {{ "{:,.2f}".format(overview.total_payments_received) }}</h3>
+                            <small>Used for expense calculations</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-building me-2"></i>Hostel Payments
+                            </h6>
+                            <h3 class="mb-0">TZS {{ "{:,.2f}".format(overview.hostel_payments) }}</h3>
+                            <small>Tracked separately</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-white bg-danger">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-wallet2 me-2"></i>Total Expenses
+                            </h6>
+                            <h3 class="mb-0">TZS {{ "{:,.2f}".format(overview.total_expenses) }}</h3>
+                            <small>All approved expenses</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-white {% if overview.remaining_balance >= 0 %}bg-primary{% else %}bg-warning{% endif %}">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-piggy-bank me-2"></i>Remaining Balance
+                            </h6>
+                            <h3 class="mb-0">TZS {{ "{:,.2f}".format(overview.remaining_balance) }}</h3>
+                            <small>Academic/Other - Expenses</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Breakdown Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Payment Income Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h6 class="text-muted">Academic Fees</h6>
+                            <h4 class="text-success">TZS {{ "{:,.2f}".format(overview.payment_breakdown.academic) }}</h4>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-muted">Hostel Fees</h6>
+                            <h4 class="text-info">TZS {{ "{:,.2f}".format(overview.payment_breakdown.hostel) }}</h4>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-muted">Other Fees</h6>
+                            <h4 class="text-primary">TZS {{ "{:,.2f}".format(overview.payment_breakdown.other) }}</h4>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <h6 class="text-muted">Total Income (All Sources)</h6>
+                        <h3 class="text-dark">TZS {{ "{:,.2f}".format(overview.payment_breakdown.total) }}</h3>
+                    </div>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Note:</strong> Hostel payments are tracked separately and not included in expense balance calculations. 
+                        Only Academic and Other fees are used to calculate the remaining balance after expenses.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expenses by Category -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Expenses by Category</h5>
+                </div>
+                <div class="card-body">
+                    {% if overview.expenses_by_category %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Number of Expenses</th>
+                                    <th class="text-end">Total Amount: TZS</th>
+                                    <th class="text-end">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cat in overview.expenses_by_category %}
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-tag me-2"></i>{{ cat.category_name }}
+                                    </td>
+                                    <td>{{ cat.expense_count }}</td>
+                                    <td class="text-end">{{ "{:,.2f}".format(cat.total_amount) }}</td>
+                                    <td class="text-end">
+                                        {% if overview.total_expenses > 0 %}
+                                        <span class="badge bg-info">
+                                            {{ "%.1f"|format((cat.total_amount / overview.total_expenses * 100)) }}%
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">0%</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>No expenses recorded in this period.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

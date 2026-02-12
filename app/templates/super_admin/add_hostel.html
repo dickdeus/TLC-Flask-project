@@ -1,0 +1,116 @@
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/add_hostel.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if hostel else 'Add' }} Hostel - TLC{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header {% if hostel %}bg-warning text-dark{% else %}bg-primary text-white{% endif %}">
+                    <h4 class="mb-0">
+                        <i class="fas {% if hostel %}fa-edit{% else %}fa-plus{% endif %}"></i> 
+                        {{ 'Edit Hostel' if hostel else 'Add New Hostel' }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="hostel_name" class="form-label">
+                                Hostel Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="hostel_name" 
+                                   name="hostel_name" 
+                                   value="{{ hostel.hostel_name if hostel else '' }}"
+                                   required
+                                   placeholder="e.g., Main Campus Hostel">
+                            <small class="form-text text-muted">Enter a unique name for the hostel</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="capacity" class="form-label">
+                                Total Room Capacity <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="capacity" 
+                                   name="capacity" 
+                                   value="{{ hostel.capacity if hostel else '' }}"
+                                   min="1"
+                                   required
+                                   placeholder="50">
+                            <small class="form-text text-muted">Maximum number of rooms this hostel can have</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="location" 
+                                   name="location" 
+                                   value="{{ hostel.location if hostel else '' }}"
+                                   placeholder="e.g., North Campus, Block A">
+                            <small class="form-text text-muted">Physical location of the hostel</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" 
+                                      id="description" 
+                                      name="description" 
+                                      rows="4"
+                                      placeholder="Enter hostel description, facilities, rules, etc.">{{ hostel.description if hostel else '' }}</textarea>
+                            <small class="form-text text-muted">Optional: Add details about facilities, rules, etc.</small>
+                        </div>
+
+                        {% if hostel %}
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Current Status</h6>
+                            <p class="mb-1"><strong>Total Rooms:</strong> {{ hostel.rooms|length }}</p>
+                            <p class="mb-1"><strong>Available Rooms:</strong> {{ hostel.available_rooms }}</p>
+                            <p class="mb-1">
+                                <strong>Occupancy:</strong> 
+                                {% set total_cap = hostel.rooms|sum(attribute='capacity') %}
+                                {% set total_occ = hostel.rooms|sum(attribute='occupants') %}
+                                {{ total_occ }} / {{ total_cap }} 
+                                ({{ "%.1f"|format((total_occ/total_cap*100) if total_cap > 0 else 0) }}%)
+                            </p>
+                            <p class="mb-0"><strong>Created:</strong> {{ hostel.created_at.strftime('%B %d, %Y') if hostel.created_at else 'N/A' }}</p>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> {{ 'Update Hostel' if hostel else 'Add Hostel' }}
+                            </button>
+                            <a href="{{ url_for('super_admin.hostels') }}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            {% if hostel %}
+                            <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id) }}" class="btn btn-info ms-auto">
+                                <i class="fas fa-door-open"></i> Manage Rooms
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

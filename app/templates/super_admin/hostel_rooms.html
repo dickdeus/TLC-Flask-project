@@ -1,0 +1,203 @@
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/hostel_rooms.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}{{ hostel.hostel_name }} - Rooms Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-door-open"></i> Rooms Management
+            </h2>
+            <p class="text-muted mb-0">{{ hostel.hostel_name }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.add_room', hostel_id=hostel.hostel_id) }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add New Room
+            </a>
+            <a href="{{ url_for('super_admin.hostel_detail', hostel_id=hostel.hostel_id) }}" class="btn btn-info">
+                <i class="fas fa-info-circle"></i> Hostel Details
+            </a>
+            <a href="{{ url_for('super_admin.hostels') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Hostels
+            </a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Rooms Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> All Rooms ({{ rooms.total }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if rooms.items %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Room Number</th>
+                            <th>Type</th>
+                            <th>Floor</th>
+                            <th>Capacity</th>
+                            <th>Occupants</th>
+                            <th>Occupancy</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in rooms.items %}
+                        <tr>
+                            <td>{{ loop.index + (rooms.page - 1) * rooms.per_page }}</td>
+                            <td><strong>{{ room.room_number }}</strong></td>
+                            <td>
+                                <span class="badge bg-info">{{ room.room_type or 'Standard' }}</span>
+                            </td>
+                            <td>{{ room.floor or 'N/A' }}</td>
+                            <td>{{ room.capacity }}</td>
+                            <td>
+                                <span class="badge {% if room.occupants >= room.capacity %}bg-danger{% elif room.occupants > 0 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                    {{ room.occupants }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 20px; width: 100px;">
+                                    {% set occ_percent = (room.occupants / room.capacity * 100) if room.capacity > 0 else 0 %}
+                                    <div class="progress-bar {% if occ_percent >= 100 %}bg-danger{% elif occ_percent >= 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                                         style="width: {{ occ_percent }}%">
+                                        {{ "%.0f"|format(occ_percent) }}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if room.occupants >= room.capacity %}
+                                    <span class="badge bg-danger">Full</span>
+                                {% elif room.occupants > 0 %}
+                                    <span class="badge bg-warning text-dark">Partially Occupied</span>
+                                {% else %}
+                                    <span class="badge bg-success">Available</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('super_admin.room_occupants', room_id=room.room_id) }}" 
+                                       class="btn btn-sm btn-info" 
+                                       title="View Occupants">
+                                        <i class="fas fa-users"></i>
+                                    </a>
+                                    <a href="{{ url_for('super_admin.edit_room', room_id=room.room_id) }}" 
+                                       class="btn btn-sm btn-warning" 
+                                       title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" 
+                                            class="btn btn-sm btn-danger" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal{{ room.room_id }}"
+                                            title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Delete Modal -->
+                        <div class="modal fade" id="deleteModal{{ room.room_id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-danger text-white">
+                                        <h5 class="modal-title">Confirm Delete</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>Are you sure you want to delete <strong>Room {{ room.room_number }}</strong>?</p>
+                                        {% if room.occupants > 0 %}
+                                        <div class="alert alert-danger">
+                                            <i class="fas fa-times-circle"></i>
+                                            This room currently has <strong>{{ room.occupants }} occupant(s)</strong>. Please check out all students first.
+                                        </div>
+                                        {% else %}
+                                        <div class="alert alert-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            This action cannot be undone.
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        {% if room.occupants == 0 %}
+                                        <a href="{{ url_for('super_admin.delete_room', room_id=room.room_id) }}" class="btn btn-danger">
+                                            <i class="fas fa-trash"></i> Delete Room
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if rooms.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if rooms.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id, page=rooms.prev_num) }}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in rooms.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == rooms.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id, page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if rooms.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id, page=rooms.next_num) }}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-door-open fa-5x mb-3"></i>
+                <h5>No Rooms Found</h5>
+                <p>Start by adding rooms to this hostel</p>
+                <a href="{{ url_for('super_admin.add_room', hostel_id=hostel.hostel_id) }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Room
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

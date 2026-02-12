@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Create Invoice{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-file-invoice-dollar"></i> Create Invoice</h2>
+            <p class="text-muted">For: <strong>{{ student.full_name }}</strong> ({{ student.student_id }})</p>
+        </div>
+        <a href="{{ url_for('payment.invoice_list') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-primary font-weight-bold">Academic Balance</h6>
+                    <h4 class="text-dark">TZS {{ "{:,.2f}".format(summary.academic.balance) }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-info shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-info font-weight-bold">Hostel Balance</h6>
+                    <h4 class="text-dark">TZS {{ "{:,.2f}".format(summary.hostel.balance) }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-success font-weight-bold">Total Balance</h6>
+                    <h4 class="text-danger">TZS {{ "{:,.2f}".format(summary.overall.balance) }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="POST" id="invoiceForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Invoice Type <span class="text-danger">*</span></label>
+                        <select name="invoice_type" id="invoiceType" class="form-select" required>
+                            <option value="">Select Type</option>
+                            <option value="academic">Academic Fees (Tuition)</option>
+                            <option value="hostel">Hostel Fees</option>
+                            <option value="other">Other Fees (Uniform, ID, etc.)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="date" name="due_date" id="dueDate" class="form-control">
+                    </div>
+
+                    <div class="col-md-6 mb-3" id="academicYearField" style="display: none;">
+                        <label for="academic_year" class="form-label">Academic Year</label>
+                        <select class="form-select" id="academic_year" name="academic_year">
+                            <option value="">Select Year</option>
+                            <!-- <option value="short_course">Short Course</option> -->
+                            {% for year in years_of_study %}
+                            <option value="{{ year.year_name }}">{{ year.year_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3" id="semesterField" style="display: none;">
+                        <label class="form-label">Semester</label>
+                        <select name="semester" class="form-select">
+                            <option value="">Select Semester</option>
+                            {% for sem in semesters %}
+                            <option value="{{ sem.semester_number }}">{{ sem.semester_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <!-- HOSTEL DATE RANGE FIELDS (Only visible for hostel type) -->
+                    <div class="col-md-6 mb-3" id="hostelFromDateField" style="display: none;">
+                        <label class="form-label">Hostel From Date <span class="text-danger">*</span></label>
+                        <input type="date" name="hostel_from_date" id="hostelFromDate" class="form-control">
+                        <small class="text-muted">Start date of hostel accommodation</small>
+                    </div>
+
+                    <div class="col-md-6 mb-3" id="hostelToDateField" style="display: none;">
+                        <label class="form-label">Hostel To Date <span class="text-danger">*</span></label>
+                        <input type="date" name="hostel_to_date" id="hostelToDate" class="form-control">
+                        <small class="text-muted">End date of hostel accommodation</small>
+                    </div>
+
+                    <!-- HOSTEL AMOUNT INPUT (Only visible for hostel type) -->
+                    <div class="col-md-6 mb-3" id="hostelAmountField" style="display: none;">
+                        <label class="form-label">Hostel Amount (TZS) <span class="text-danger">*</span></label>
+                        <input type="number" name="hostel_amount" id="hostelAmount" class="form-control" 
+                               step="0.01" min="0.01" placeholder="Enter hostel fee amount">
+                        <small class="text-muted">Enter the hostel fee amount manually</small>
+                    </div>
+
+                    <div class="col-12 mb-4" id="feeItemsSection" style="display: none;">
+                        <div class="card bg-light border-primary">
+                            <div class="card-header bg-primary text-white py-2">
+                                <h6 class="mb-0 small"><i class="fas fa-list me-1"></i> Select Fee Items</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 50px;"></th>
+                                            <th>Item Name</th>
+                                            <th class="text-end">Amount (TZS)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="feeItemsTableBody">
+                                        {% for item in other_fees %}
+                                        <tr>
+                                            <td>
+                                                <input class="form-check-input fee-checkbox" type="checkbox" 
+                                                    name="selected_other_fees" value="{{ item.id }}" 
+                                                    data-amount="{{ item.amount }}" 
+                                                    data-name="{{ item.name }}" id="fee_{{ item.id }}">
+                                            </td>
+                                            <td>
+                                                <label class="form-check-label d-block" for="fee_{{ item.id }}">
+                                                    <strong>{{ item.name }}</strong>
+                                                </label>
+                                            </td>
+                                            <td class="text-end">TZS {{ "{:,.2f}".format(item.amount) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3" id="customAmountField" style="display: none;">
+                        <label class="form-label">Custom Amount (TZS) <span class="text-danger">*</span></label>
+                        <input type="number" name="custom_amount" id="customAmount" class="form-control" 
+                               step="0.01" min="0.01" placeholder="0.00">
+                        <small class="text-muted">Optional: Add a custom amount in addition to selected items</small>
+                    </div>
+
+                    <!-- RECORDED BY FIELD (Always visible, auto-filled) -->
+                    <!-- <div class="col-md-6 mb-3">
+                        <label class="form-label">Recorded By</label>
+                        <input type="text" class="form-control" value="{{ current_user.full_name }} ({{ current_user.role }})" readonly>
+                        <input type="hidden" name="recorded_by_id" value="{{ current_user.user_id }}">
+                        <small class="text-muted">This invoice will be recorded under your account</small>
+                    </div> -->
+
+                    <div class="col-12 mb-3">
+                        <label class="form-label">Description (Optional)</label>
+                        <textarea name="description" class="form-control" rows="2" 
+                                  placeholder="Leave blank to auto-generate based on items selected"></textarea>
+                    </div>
+
+                    <div class="col-12" id="calculatedAmount"></div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <a href="{{ url_for('payment.invoice_list') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Create Invoice
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const baseAcademicFee = {{ summary.academic.balance | float }};
+    const baseHostelFee = {{ summary.hostel.balance | float }};
+
+    function updateCalculatedDisplay() {
+        const type = document.getElementById('invoiceType').value;
+        const display = document.getElementById('calculatedAmount');
+        const customAmount = parseFloat(document.getElementById('customAmount').value) || 0;
+        const hostelAmount = parseFloat(document.getElementById('hostelAmount').value) || 0;
+        let total = 0;
+
+        if (type === 'academic') {
+            total = baseAcademicFee;
+            document.querySelectorAll('.fee-checkbox:checked').forEach(cb => {
+                total += parseFloat(cb.getAttribute('data-amount'));
+            });
+            display.innerHTML = `<div class="alert alert-primary d-flex justify-content-between"><span>Total:</span><h4>TZS ${total.toLocaleString(undefined, {minimumFractionDigits: 2})}</h4></div>`;
+        } 
+        else if (type === 'hostel') {
+            // Use the manually entered hostel amount
+            total = hostelAmount;
+            if (total > 0) {
+                display.innerHTML = `<div class="alert alert-info d-flex justify-content-between"><span>Total Hostel Fee:</span><h4>TZS ${total.toLocaleString(undefined, {minimumFractionDigits: 2})}</h4></div>`;
+            } else {
+                display.innerHTML = `<div class="alert alert-warning"><small>Please enter the hostel fee amount</small></div>`;
+            }
+        } 
+        else if (type === 'other') {
+            // Sum selected checkboxes for "Other" type
+            document.querySelectorAll('.fee-checkbox:checked').forEach(cb => {
+                total += parseFloat(cb.getAttribute('data-amount'));
+            });
+            // If user typed a manual amount, add it
+            total += customAmount;
+            
+            if (total > 0) {
+                display.innerHTML = `<div class="alert alert-success d-flex justify-content-between"><span>Total Other Fees:</span><h4>TZS ${total.toLocaleString(undefined, {minimumFractionDigits: 2})}</h4></div>`;
+            } else {
+                display.innerHTML = `<div class="alert alert-warning"><small>Please select fee items or enter a custom amount</small></div>`;
+            }
+        }
+    }
+
+    document.getElementById('invoiceType').addEventListener('change', function() {
+        const type = this.value;
+        
+        // Toggle fields based on invoice type
+        document.getElementById('academicYearField').style.display = (type === 'academic') ? 'block' : 'none';
+        document.getElementById('semesterField').style.display = (type === 'academic') ? 'block' : 'none';
+        
+        // Show hostel fields ONLY for hostel type
+        document.getElementById('hostelFromDateField').style.display = (type === 'hostel') ? 'block' : 'none';
+        document.getElementById('hostelToDateField').style.display = (type === 'hostel') ? 'block' : 'none';
+        document.getElementById('hostelAmountField').style.display = (type === 'hostel') ? 'block' : 'none';
+        
+        // Show fee list ONLY for Other
+        document.getElementById('feeItemsSection').style.display = (type === 'other') ? 'block' : 'none';
+        
+        // Show custom amount field ONLY for other type
+        //document.getElementById('customAmountField').style.display = (type === 'other') ? 'block' : 'none';
+        
+        // Clear hostel fields when switching types
+        if (type !== 'hostel') {
+            document.getElementById('hostelAmount').value = '';
+            document.getElementById('hostelFromDate').value = '';
+            document.getElementById('hostelToDate').value = '';
+        }
+        
+        // Clear custom amount when switching types
+        if (type !== 'other') {
+            document.getElementById('customAmount').value = '';
+        }
+        
+        // Clear checkboxes when switching away from other
+        if (type !== 'other') {
+            document.querySelectorAll('.fee-checkbox').forEach(cb => cb.checked = false);
+        }
+        
+        updateCalculatedDisplay();
+    });
+
+    document.querySelectorAll('.fee-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', updateCalculatedDisplay);
+    });
+    
+    document.getElementById('customAmount').addEventListener('input', updateCalculatedDisplay);
+    document.getElementById('hostelAmount').addEventListener('input', updateCalculatedDisplay);
+
+    // Form validation before submit
+    document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+        const type = document.getElementById('invoiceType').value;
+        
+        if (type === 'hostel') {
+            const fromDate = document.getElementById('hostelFromDate').value;
+            const toDate = document.getElementById('hostelToDate').value;
+            const amount = document.getElementById('hostelAmount').value;
+            
+            if (!fromDate || !toDate || !amount) {
+                e.preventDefault();
+                alert('Please fill in all required hostel fields (From Date, To Date, and Amount)');
+                return false;
+            }
+            
+            if (new Date(fromDate) >= new Date(toDate)) {
+                e.preventDefault();
+                alert('Hostel "To Date" must be after "From Date"');
+                return false;
+            }
+        }
+    });
+</script>
+{% endblock %}

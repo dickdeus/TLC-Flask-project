@@ -1,0 +1,133 @@
+
+
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/add_room.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if room else 'Add' }} Room - TLC{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header {% if room %}bg-warning text-dark{% else %}bg-primary text-white{% endif %}">
+                    <h4 class="mb-0">
+                        <i class="fas {% if room %}fa-edit{% else %}fa-plus{% endif %}"></i> 
+                        {{ 'Edit Room' if room else 'Add New Room' }}
+                    </h4>
+                    <small>{{ hostel.hostel_name }}</small>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="room_number" class="form-label">
+                                Room Number <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="room_number" 
+                                   name="room_number" 
+                                   value="{{ room.room_number if room else '' }}"
+                                   required
+                                   placeholder="e.g., 101, A-205, B1-303">
+                            <small class="form-text text-muted">Enter a unique room number for this hostel</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="capacity" class="form-label">
+                                    Room Capacity <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="capacity" 
+                                       name="capacity" 
+                                       value="{{ room.capacity if room else '' }}"
+                                       min="1"
+                                       max="10"
+                                       required
+                                       placeholder="e.g., 2, 4">
+                                <small class="form-text text-muted">Number of students this room can accommodate</small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="room_type" class="form-label">Room Type</label>
+                                <select class="form-select" id="room_type" name="room_type">
+                                    <option value="">Select Type</option>
+                                    <option value="Single" {% if room and room.room_type == 'Single' %}selected{% endif %}>Single</option>
+                                    <option value="Double" {% if room and room.room_type == 'Double' %}selected{% endif %}>Double</option>
+                                    <option value="Triple" {% if room and room.room_type == 'Triple' %}selected{% endif %}>Triple</option>
+                                    <option value="Quad" {% if room and room.room_type == 'Quad' %}selected{% endif %}>Quad (4 Bed)</option>
+                                    <option value="Dormitory" {% if room and room.room_type == 'Dormitory' %}selected{% endif %}>Dormitory</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="floor" class="form-label">Floor</label>
+                            <select class="form-select" id="floor" name="floor">
+                                <option value="">Select Floor</option>
+                                <option value="Ground Floor" {% if room and room.floor == 'Ground Floor' %}selected{% endif %}>Ground Floor</option>
+                                <option value="1st Floor" {% if room and room.floor == '1st Floor' %}selected{% endif %}>1st Floor</option>
+                                <option value="2nd Floor" {% if room and room.floor == '2nd Floor' %}selected{% endif %}>2nd Floor</option>
+                                <option value="3rd Floor" {% if room and room.floor == '3rd Floor' %}selected{% endif %}>3rd Floor</option>
+                                <option value="4th Floor" {% if room and room.floor == '4th Floor' %}selected{% endif %}>4th Floor</option>
+                                <option value="5th Floor" {% if room and room.floor == '5th Floor' %}selected{% endif %}>5th Floor</option>
+                            </select>
+                        </div>
+
+                        {% if room %}
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Current Status</h6>
+                            <p class="mb-1"><strong>Room Number:</strong> {{ room.room_number }}</p>
+                            <p class="mb-1"><strong>Current Occupants:</strong> {{ room.occupants }} / {{ room.capacity }}</p>
+                            <p class="mb-0">
+                                <strong>Status:</strong> 
+                                {% if room.occupants >= room.capacity %}
+                                    <span class="badge bg-danger">Full</span>
+                                {% elif room.occupants > 0 %}
+                                    <span class="badge bg-warning">Partially Occupied</span>
+                                {% else %}
+                                    <span class="badge bg-success">Available</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> The room will be added to <strong>{{ hostel.hostel_name }}</strong>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> {{ 'Update Room' if room else 'Add Room' }}
+                            </button>
+                            <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id) }}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            {% if room %}
+                            <a href="{{ url_for('super_admin.room_occupants', room_id=room.room_id) }}" class="btn btn-info ms-auto">
+                                <i class="fas fa-users"></i> View Occupants
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

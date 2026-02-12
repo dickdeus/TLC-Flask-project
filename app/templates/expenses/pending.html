@@ -1,0 +1,122 @@
+<!-- templates/expenses/pending.html -->
+{% extends "base.html" %}
+{% block title %}Pending Expenses - Awaiting Approval{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2><i class="bi bi-clock-history me-2"></i>Pending Expenses Awaiting Approval</h2>
+                <div>
+                    <a href="{{ url_for('expenses.list_expenses') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>All Expenses
+                    </a>
+                    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Pending Count Alert -->
+            {% if expenses %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                <strong>{{ expenses|length }}</strong> expense(s) awaiting your approval
+            </div>
+            {% endif %}
+
+            <!-- Pending Expenses Table -->
+            <div class="card">
+                <div class="card-body">
+                    {% if expenses %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Expense #</th>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Paid To</th>
+                                    <th class="text-end">Amount: TZS</th>
+                                    <th>Recorded By</th>
+                                    <th>Payment Method</th>
+                                    <th>Reference #</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in expenses %}
+                                <tr>
+                                    <td><strong>{{ expense.expense_number }}</strong></td>
+                                    <td>{{ expense.expense_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ expense.category.category_name }}</span>
+                                    </td>
+                                    <td>
+                                        {{ expense.description }}
+                                        {% if expense.notes %}
+                                        <br><small class="text-muted">Note: {{ expense.notes }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ expense.paid_to or '-' }}</td>
+                                    <td class="text-end"><strong>{{ "{:,.2f}".format(expense.amount) }}</strong></td>
+                                    <td>{{ expense.recorded_by.name if expense.recorded_by else '-' }}</td>
+                                    <td>{{ expense.payment_method or '-' }}</td>
+                                    <td>{{ expense.reference_number or '-' }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <!-- Approve button -->
+                                            <form action="{{ url_for('expenses.approve_expense', id=expense.id) }}" 
+                                                  method="post" class="d-inline">
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success"
+                                                        title="Approve"
+                                                        onclick="return confirm('Approve this expense of TZS {{ expense.amount | float | round(2) }}?')">
+                                                    <i class="bi bi-check-circle me-1"></i>Approve
+                                                </button>
+
+                                            </form>
+                                            
+                                            <!-- Reject button -->
+                                            <form action="{{ url_for('expenses.reject_expense', id=expense.id) }}" 
+                                                  method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Reject"
+                                                        onclick="return confirm('Reject this expense?')">
+                                                    <i class="bi bi-x-circle me-1"></i>Reject
+                                                </button>
+                                            </form>
+                                            
+                                            <!-- View/Edit details -->
+                                            <a href="{{ url_for('expenses.edit_expense', id=expense.id) }}" 
+                                               class="btn btn-sm btn-outline-primary" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-warning">
+                                    <td colspan="5" class="text-end"><strong>Total Pending Amount:</strong></td>
+                                    <td class="text-end">
+                                        <strong>TZS {{ "{:,.2f}".format(expenses|sum(attribute='amount')) }}</strong>
+                                    </td>
+                                    <td colspan="4"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>No pending expenses. All expenses are up to date!
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

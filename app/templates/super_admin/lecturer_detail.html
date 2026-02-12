@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}{{ lecturer.full_name }} - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-user-tie"></i> Lecturer Details
+        </h2>
+        <div>
+            <a href="{{ url_for('super_admin.edit_lecturer', lecturer_id=lecturer.lecturer_id) }}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a href="{{ url_for('super_admin.lecturers') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+        <!-- Personal Information -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user"></i> Personal Information
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="avatar-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 100px; height: 100px; border-radius: 50%; font-size: 36px; font-weight: bold;">
+                        {{ lecturer.full_name[:2].upper() }}
+                    </div>
+                    <h4 class="mb-1">{{ lecturer.full_name }}</h4>
+                    <p class="text-muted mb-3">{{ lecturer.qualification or 'No qualification specified' }}</p>
+                    
+                    <div class="text-start mt-4">
+                        <p class="mb-2">
+                            <i class="fas fa-envelope text-primary"></i> 
+                            <strong>Email:</strong><br>
+                            <span class="ms-4">{{ lecturer.user.email }}</span>
+                        </p>
+                        <p class="mb-2">
+                            <i class="fas fa-phone text-primary"></i> 
+                            <strong>Phone:</strong><br>
+                            <span class="ms-4">{{ lecturer.phone or 'Not provided' }}</span>
+                        </p>
+                        <p class="mb-2">
+                            <i class="fas fa-door-open text-primary"></i> 
+                            <strong>Office:</strong><br>
+                            <span class="ms-4">{{ lecturer.office or 'Not assigned' }}</span>
+                        </p>
+                        <p class="mb-2">
+                            <i class="fas fa-building text-primary"></i> 
+                            <strong>Department:</strong><br>
+                            <span class="ms-4">
+                                {% if lecturer.department %}
+                                    <span class="badge bg-info">{{ lecturer.department }}</span>
+                                {% else %}
+                                    Not assigned
+                                {% endif %}
+                            </span>
+                        </p>
+                        <p class="mb-2">
+                            <i class="fas fa-calendar text-primary"></i> 
+                            <strong>Joined:</strong><br>
+                            <span class="ms-4">{{ lecturer.user.created_at.strftime('%B %d, %Y') if lecturer.user.created_at else 'N/A' }}</span>
+                        </p>
+                        <p class="mb-0">
+                            <i class="fas fa-check-circle text-primary"></i> 
+                            <strong>Status:</strong><br>
+                            <span class="ms-4">
+                                {% if lecturer.user.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+
+                    {% if current_user.role == 'super_admin' %}
+                    <div class="mt-4">
+                        <form method="POST" action="{{ url_for('super_admin.toggle_lecturer_status', lecturer_id=lecturer.lecturer_id) }}">
+                            <button type="submit" class="btn btn-sm {% if lecturer.user.is_active %}btn-warning{% else %}btn-success{% endif %} w-100">
+                                {% if lecturer.user.is_active %}
+                                    <i class="fas fa-ban"></i> Deactivate Account
+                                {% else %}
+                                    <i class="fas fa-check"></i> Activate Account
+                                {% endif %}
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Teaching Information -->
+        <div class="col-md-8">
+            <!-- Statistics Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card text-white bg-info shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-book fa-2x mb-2"></i>
+                            <h3 class="mb-0">{{ assigned_subjects|length }}</h3>
+                            <small>Subjects Teaching</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-white bg-warning shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-graduate fa-2x mb-2"></i>
+                            <h3 class="mb-0">{{ total_students }}</h3>
+                            <small>Total Students</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-white bg-success shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clipboard-check fa-2x mb-2"></i>
+                            <h3 class="mb-0">{{ total_results }}</h3>
+                            <small>Results Uploaded</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assigned Subjects -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-book-open"></i> Assigned Subjects
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if assigned_subjects %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Subject Name</th>
+                                    <th>Subject Code</th>
+                                    <th>Program</th>
+                                    <th>Credits</th>
+                                    <th>Students Enrolled</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ls in assigned_subjects %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <strong>{{ ls.subject.subject_name }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ ls.subject.subject_code }}</span>
+                                    </td>
+                                    <td>{{ ls.subject.program.program_name if ls.subject.program else 'N/A' }}</td>
+                                    <td>{{ ls.subject.credits or 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-primary">
+                                            {{ ls.subject.enrollments|selectattr('status', 'equalto', 'enrolled')|list|length }} Students
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-book fa-3x mb-3"></i><br>
+                        No subjects assigned yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Students List -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users"></i> Students in My Classes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if students %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Student Name</th>
+                                    <th>Reg Number</th>
+                                    <th>Program</th>
+                                    <th>Subject</th>
+                                    <th>Year</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for enrollment in students[:10] %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ enrollment.student.full_name }}</td>
+                                    <td>{{ enrollment.student.reg_number }}</td>
+                                    <td>{{ enrollment.student.program.program_name if enrollment.student.program else 'N/A' }}</td>
+                                    <td>{{ enrollment.subject.subject_name }}</td>
+                                    <td>Year {{ enrollment.student.year_of_study or 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if students|length > 10 %}
+                    <p class="text-center text-muted mb-0">
+                        Showing 10 of {{ students|length }} students. 
+                        <a href="{{ url_for('lecturer.students') }}">View all</a>
+                    </p>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-user-graduate fa-3x mb-3"></i><br>
+                        No students enrolled in lecturer's subjects yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Recent Results -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clipboard-list"></i> Recent Results Uploaded
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_results %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Student</th>
+                                    <th>Subject</th>
+                                    <th>Score</th>
+                                    <th>Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in recent_results[:5] %}
+                                <tr>
+                                    <td>{{ result.exam_date.strftime('%Y-%m-%d') if result.exam_date else 'N/A' }}</td>
+                                    <td>{{ result.student.full_name }}</td>
+                                    <td>{{ result.subject.subject_name }}</td>
+                                    <td>{{ result.score }}%</td>
+                                    <td>
+                                        <span class="badge {% if result.grade == 'A' %}bg-success{% elif result.grade == 'B' %}bg-info{% elif result.grade == 'C' %}bg-warning{% else %}bg-danger{% endif %}">
+                                            {{ result.grade }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if recent_results|length > 5 %}
+                    <p class="text-center text-muted mb-0">
+                        Showing 5 of {{ recent_results|length }} results.
+                    </p>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-clipboard-check fa-3x mb-3"></i><br>
+                        No results uploaded yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

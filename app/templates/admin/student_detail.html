@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.full_name }} - Student Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">{{ student.full_name }}</h2>
+            <p class="text-muted">Student ID: <code>{{ student.student_id }}</code></p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.edit_student', student_id=student.student_id) }}" class="btn btn-warning me-2">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            {% if student.user %}
+            <form method="POST" action="{{ url_for('super_admin.toggle_student_status', student_id=student.student_id) }}" class="d-inline">
+                <button type="submit" class="btn {% if student.user.is_active %}btn-danger{% else %}btn-success{% endif %} me-2">
+                    <i class="fas fa-power-off"></i> {{ 'Deactivate' if student.user.is_active else 'Activate' }}
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('super_admin.students') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Personal Information -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user"></i> Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Full Name:</strong><br>{{ student.full_name }}</p>
+                    <p class="mb-2"><strong>Student ID:</strong><br><code>{{ student.student_id }}</code></p>
+                    <p class="mb-2"><strong>Email:</strong><br>{{ student.email }}</p>
+                    {% if student.phone %}
+                    <p class="mb-2"><strong>Phone:</strong><br>{{ student.phone }}</p>
+                    {% endif %}
+                    {% if student.gender %}
+                    <p class="mb-2"><strong>Gender:</strong><br>{{ student.gender }}</p>
+                    {% endif %}
+                    {% if student.dob %}
+                    <p class="mb-2"><strong>Date of Birth:</strong><br>{{ student.dob.strftime('%Y-%m-%d') }}</p>
+                    {% endif %}
+                    {% if student.place_of_birth %}
+                    <p class="mb-2"><strong>Place of Birth:</strong><br>{{ student.place_of_birth }}</p>
+                    {% endif %}
+                    {% if student.nationality %}
+                    <p class="mb-2"><strong>Nationality:</strong><br>{{ student.nationality }}</p>
+                    {% endif %}
+                    {% if student.address %}
+                    <p class="mb-0"><strong>Address:</strong><br>{{ student.address }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Parent/Guardian Information -->
+            {% if student.parent_name or student.parent_phone %}
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Parent/Guardian</h5>
+                </div>
+                <div class="card-body">
+                    {% if student.parent_name %}
+                    <p class="mb-2"><strong>Name:</strong><br>{{ student.parent_name }}</p>
+                    {% endif %}
+                    {% if student.parent_phone %}
+                    <p class="mb-2"><strong>Phone:</strong><br>{{ student.parent_phone }}</p>
+                    {% endif %}
+                    {% if student.parent_relationship %}
+                    <p class="mb-0"><strong>Relationship:</strong><br>
+                        <span class="badge bg-info">{{ student.parent_relationship }}</span>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Room Assignment -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-bed"></i> Room Assignment</h5>
+                </div>
+                <div class="card-body">
+                    {% if room_assignment %}
+                    <p class="mb-2"><strong>Hostel:</strong><br>{{ room_assignment.room.hostel.hostel_name }}</p>
+                    <p class="mb-2"><strong>Room:</strong><br>{{ room_assignment.room.room_number }}</p>
+                    <p class="mb-0"><strong>Check-in:</strong><br>{{ room_assignment.check_in_date.strftime('%Y-%m-%d') }}</p>
+                    {% else %}
+                    <p class="text-muted mb-0">No room assigned</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Academic & Financial Information -->
+        <div class="col-md-8 mb-4">
+            <!-- Academic Information -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>Program:</strong><br>
+                                {{ student.program.program_name if student.program else 'N/A' }}
+                            </p>
+                            {% if student.level_of_education %}
+                            <p class="mb-2"><strong>Previous Education:</strong><br>{{ student.level_of_education }}</p>
+                            {% endif %}
+                            {% if student.year_of_study %}
+                            <p class="mb-2"><strong>Year of Study:</strong><br>Year {{ student.year_of_study }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {% if student.admission_date %}
+                            <p class="mb-2"><strong>Admission Date:</strong><br>{{ student.admission_date.strftime('%Y-%m-%d') }}</p>
+                            {% endif %}
+                            <p class="mb-2"><strong>Status:</strong><br>
+                                {% if student.user %}
+                                    <span class="badge {% if student.user.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ 'Active' if student.user.is_active else 'Inactive' }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">No User Account</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Summary -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-wave"></i> Financial Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h3 class="text-primary">{{ total_paid }}</h3>
+                            <p class="text-muted mb-0">Total Paid</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="text-danger">{{ total_balance }}</h3>
+                            <p class="text-muted mb-0">Outstanding Balance</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="text-info">{{ invoices|length }}</h3>
+                            <p class="text-muted mb-0">Total Invoices</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enrollments -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-book"></i> Enrolled Courses</h5>
+                </div>
+                <div class="card-body p-0">
+
+                    {% if enrollments %}
+                        <!-- Show actual enrollment data -->
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Course Code</th>
+                                    <th>Course Name</th>
+                                    <th>Credits</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for enrollment in enrollments %}
+                                <tr>
+                                    <td>{{ enrollment.subject.subject_code }}</td>
+                                    <td>{{ enrollment.subject.subject_name }}</td>
+                                    <td>{{ enrollment.subject.credits }}</td>
+                                    <td>
+                                        <span class="badge bg-success">{{ enrollment.status|title }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    {% else %}
+                        <!-- No enrollments → show program subjects -->
+                        <p class="p-3 text-muted mb-0">No enrollments found. Showing program subjects:</p>
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Course Code</th>
+                                    <th>Course Name</th>
+                                    <th>Credits</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject in program_subjects %}
+                                <tr>
+                                    <td>{{ subject.subject_code }}</td>
+                                    <td>{{ subject.subject_name }}</td>
+                                    <td>{{ subject.credits }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Academic Results ({{ results|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if results %}
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Score</th>
+                                    <th>Grade</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr>
+                                    <td>{{ result.subject.subject_name }}</td>
+                                    <td>{{ result.score }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if result.grade == 'A' %}bg-success
+                                            {% elif result.grade == 'B' %}bg-info
+                                            {% elif result.grade == 'C' %}bg-primary
+                                            {% elif result.grade == 'D' %}bg-warning
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ result.grade }}
+                                        </span>
+                                    </td>
+                                    <td>{{ result.exam_date.strftime('%Y-%m-%d') if result.exam_date else 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="p-3 text-muted mb-0">No results found.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Payment History -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-receipt"></i> Payment History ({{ payments|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if payments %}
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount:Tzs</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                <tr>
+                                    <td>{{ payment.payment_date.strftime('%Y-%m-%d') }}</td>
+                                    <td><strong>{{ "{:,.2f}".format(payment.amount) }}</strong></td>
+                                    <td>{{ payment.description or 'Payment' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="p-3 text-muted mb-0">No payments recorded.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

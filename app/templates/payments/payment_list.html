@@ -1,0 +1,233 @@
+<!-- Fixed payment_list.html with proper status display -->
+{% extends "base.html" %}
+
+{% block title %}Payments{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-receipt"></i> Payments</h2>
+            <p class="text-muted">All payment transactions</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{{ url_for('payment.payment_new') }}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Record Payment
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Payments</h6>
+                    <h4 class="text-success mb-0">TZS {{ "{:,.2f}".format(total_amount) }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Completed</h6>
+                    <h4 class="text-primary mb-0">{{ completed_count }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Pending</h6>
+                    <h4 class="text-warning mb-0">{{ pending_count }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Failed</h6>
+                    <h4 class="text-danger mb-0">{{ failed_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search student name or ID..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="failed" {% if selected_status == 'failed' %}selected{% endif %}>Failed</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="method" class="form-select">
+                        <option value="">All Methods</option>
+                        <option value="cash" {% if selected_method == 'cash' %}selected{% endif %}>Cash</option>
+                        <option value="bank_transfer" {% if selected_method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
+                        <option value="mobile_money" {% if selected_method == 'mobile_money' %}selected{% endif %}>Mobile Money</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="from_date" class="form-control" placeholder="From" value="{{ from_date }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="to_date" class="form-control" placeholder="To" value="{{ to_date }}">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payments Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if payments.items %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Payment ID</th>
+                            <th>Date</th>
+                            <th>Student & Standing</th> 
+                            <th>Invoice</th>
+                            <th>Amount (TZS)</th>
+                            <th>Method</th>
+                            <th>Recorded By</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments.items %}
+                        <tr>
+                            <td><code>{{ payment.payment_number or payment.payment_id }}</code></td>
+                            <td>
+                                <div class="small">
+                                    <div><i class="fas fa-calendar"></i> {{ payment.payment_date.strftime('%d %b %Y') }}</div>
+                                    <!-- <div class="text-muted"><i class="fas fa-clock"></i> {{ payment.payment_date.strftime('%H:%M:%S') }}</div> -->
+                                </div>
+                            </td>
+                            <td>
+                                {% if payment.student and payment.invoice %}
+                                    <strong>{{ payment.student.full_name }}</strong><br>
+
+                                    {% if payment.invoice.status == 'paid' %}
+                                        <span class="badge rounded-pill bg-success" style="font-size: 0.7rem;">Cleared</span>
+
+                                    {% elif payment.invoice.status == 'partial' %}
+                                        <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;">Partial</span>
+
+                                    {% else %}
+                                        <span class="badge rounded-pill bg-danger" style="font-size: 0.7rem;">Unpaid</span>
+                                    {% endif %}
+
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if payment.invoice %}
+                                <a href="{{ url_for('payment.invoice_read', invoice_id=payment.invoice.id) }}" class="text-decoration-none">
+                                    {{ payment.invoice.invoice_number }}
+                                </a>
+                                {% else %}
+                                <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-success"><strong>{{ "{:,.2f}".format(payment.amount) }}</strong></td>
+                            <td>
+                                <small class="text-muted">{{ payment.payment_method|title }}</small>
+                            </td>
+                            <td>
+                                {{ payment.recorded_by.username if payment.recorded_by else 'Empty' }}
+                            </td>
+
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('payment.payment_read', payment_id=payment.payment_id) }}" 
+                                    class="btn btn-outline-primary" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    
+                                    {% if payment.status|lower != 'completed' %}
+                                    <button class="btn btn-success" 
+                                            onclick="updatePaymentStatus({{ payment.payment_id }}, 'completed')"
+                                            title="Approve Payment">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    {% endif %}
+                                    
+                                    {% if payment.status|lower == 'completed' %}
+                                    <button class="btn btn-outline-danger" 
+                                            onclick="updatePaymentStatus({{ payment.payment_id }}, 'failed')"
+                                            title="Void/Fail Payment">
+                                        <i class="fas fa-undo"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<style>
+    /* Styling for softer badges */
+    .bg-success-soft { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+    .bg-warning-soft { background-color: #fff8e1; color: #f57f17; border: 1px solid #ffecb3; }
+    .bg-danger-soft { background-color: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+</style>
+<script>
+function updatePaymentStatus(paymentId, newStatus) {
+    const actionText = newStatus === 'completed' ? 'approve' : 'fail/void';
+    if (!confirm(`Are you sure you want to ${actionText} this payment? This will update the student's global standing.`)) {
+        return;
+    }
+    
+    // Updated path to match your Blueprint route: /payments/<id>/update-status
+    fetch(`/payments/${paymentId}/update-status`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() if csrf_token else "" }}' // Add CSRF protection if you use it
+        },
+        body: JSON.stringify({
+            status: newStatus
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Success! The backend handled the balance update and global sync
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Server error occurred while updating status.');
+        console.error('Error:', error);
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Program - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Header -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.programs') }}">Programs</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.program_detail', id=program.id) }}">{{ program.program_name }}</a></li>
+                    <li class="breadcrumb-item active">Edit</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="fas fa-edit"></i> Edit Program</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('program.edit_program', id=program.id) }}" id="editProgramForm">
+                        <!-- Program Name -->
+                        <div class="mb-3">
+                            <label for="program_name" class="form-label">
+                                Program Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="program_name" 
+                                   name="program_name" required
+                                   value="{{ program.program_name }}">
+                        </div>
+
+                        <!-- Department -->
+                        <div class="mb-3">
+                            <label for="department" class="form-label">
+                                Department <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="department" 
+                                   name="department" required
+                                   value="{{ program.department }}">
+                        </div>
+
+                        <!-- Duration Type Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Program Duration Type <span class="text-danger">*</span>
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="duration_type" 
+                                       id="duration_years_radio" value="years" 
+                                       {% if program.duration_years and program.duration_years > 0 %}checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="duration_years_radio">
+                                    <i class="fas fa-calendar-alt me-1"></i>Years (Long Courses)
+                                </label>
+                                
+                                <input type="radio" class="btn-check" name="duration_type" 
+                                       id="duration_months_radio" value="months"
+                                       {% if (not program.duration_years or program.duration_years == 0) and program.duration_months > 0 %}checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="duration_months_radio">
+                                    <i class="fas fa-clock me-1"></i>Months (Short Courses)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Duration Input (Dynamic) -->
+                        <div class="mb-3">
+                            <!-- Years Input -->
+                            <div id="years_input_group">
+                                <label for="duration_years" class="form-label">
+                                    Duration (Years) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_years" 
+                                       name="duration_years" min="1" max="10" 
+                                       value="{{ program.duration_years or 1 }}">
+                                <small class="form-text text-muted">
+                                    Enter the number of years (1-10)
+                                </small>
+                            </div>
+
+                            <!-- Months Input -->
+                            <div id="months_input_group" style="display: none;">
+                                <label for="duration_months" class="form-label">
+                                    Duration (Months) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_months" 
+                                       name="duration_months" min="1" max="36" 
+                                       value="{{ program.duration_months or 6 }}">
+                                <small class="form-text text-muted">
+                                    Enter the number of months (1-36)
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Program Amount/Fee -->
+                        <div class="mb-3">
+                            <label for="amount_id" class="form-label">
+                                Program Fee/Tuition <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text">TZS</span>
+                                <select class="form-select" id="amount_id" name="amount_id" required>
+                                    <option value="" disabled>Select amount</option>
+                                    {% for a in all_amounts %}
+                                        <option value="{{ a.id }}" 
+                                                {% if program.amount and a.amount == program.amount %}selected{% endif %}>
+                                            {{ "{:,.2f}".format(a.amount) }}
+                                            {% if a.description %} — {{ a.description }}{% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <small class="form-text text-muted">
+                                Current fee: TZS {{ "{:,.2f}".format(program.amount) if program.amount else '0.00' }}
+                            </small>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" 
+                                      rows="4">{{ program.description }}</textarea>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('program.program_detail', id=program.id) }}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save"></i> Update Program
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('editProgramForm');
+    const yearsRadio = document.getElementById('duration_years_radio');
+    const monthsRadio = document.getElementById('duration_months_radio');
+    const yearsInput = document.getElementById('years_input_group');
+    const monthsInput = document.getElementById('months_input_group');
+    const yearsField = document.getElementById('duration_years');
+    const monthsField = document.getElementById('duration_months');
+    
+    // Function to toggle duration inputs
+    function toggleDurationInputs() {
+        if (yearsRadio.checked) {
+            // Show years, hide months
+            yearsInput.style.display = 'block';
+            monthsInput.style.display = 'none';
+            
+            yearsField.required = true;
+            yearsField.disabled = false;
+            
+            monthsField.required = false;
+            monthsField.disabled = true;
+            monthsField.value = '0';
+        } else {
+            // Show months, hide years
+            yearsInput.style.display = 'none';
+            monthsInput.style.display = 'block';
+            
+            yearsField.required = false;
+            yearsField.disabled = true;
+            yearsField.value = '0';
+            
+            monthsField.required = true;
+            monthsField.disabled = false;
+        }
+    }
+    
+    // Add event listeners
+    yearsRadio.addEventListener('change', toggleDurationInputs);
+    monthsRadio.addEventListener('change', toggleDurationInputs);
+    
+    // Initialize on page load
+    toggleDurationInputs();
+    
+    // Form submission - Re-enable all fields before submit
+    form.addEventListener('submit', function(e) {
+        // Re-enable all fields so they submit
+        yearsField.disabled = false;
+        monthsField.disabled = false;
+        
+        const years = parseInt(yearsField.value) || 0;
+        const months = parseInt(monthsField.value) || 0;
+        
+        // Validation
+        if (years === 0 && months === 0) {
+            e.preventDefault();
+            alert('Please enter a valid program duration (years or months).');
+            toggleDurationInputs(); // Reset disabled states
+            return false;
+        }
+        
+        // Check amount selection
+        const amountSelect = document.getElementById('amount_id');
+        if (!amountSelect.value) {
+            e.preventDefault();
+            alert('Please select a program fee.');
+            toggleDurationInputs(); // Reset disabled states
+            return false;
+        }
+        
+        // Allow form to submit
+        console.log('Form submitting with:', {
+            years: years,
+            months: months,
+            amount_id: amountSelect.value
+        });
+        
+        return true;
+    });
+});
+</script>
+
+<style>
+.btn-group .btn-check:checked + .btn {
+    background-color: #0d6efd;
+    color: white;
+}
+</style>
+{% endblock %}

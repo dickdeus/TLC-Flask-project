@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Add Amount{% endblock %}
+
+{% block content %}
+
+<h2>Add New Amount</h2>
+
+<form method="POST" class="mb-3">
+    <div class="mb-3">
+        <label class="form-label">Amount (TZS)</label>
+        <input type="number" step="0.01" name="amount" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Description</label>
+        <input type="text" name="description" class="form-control" placeholder="e.g. Tuition Fee, Hostel Fee" required>
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        <i class="fas fa-plus me-1"></i> Add Amount
+    </button>
+</form>
+
+<h5>Existing Amounts</h5>
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Amount (TZS)</th>
+            <th>Description</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in all_amounts %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ "{:,.2f}".format(a.amount) }}</td>
+            <td>{{ a.description }}</td>
+            <td>
+                <a href="{{ url_for('super_admin.edit_amount', amount_id=a.id) }}" class="btn btn-sm btn-warning">
+                    Edit
+                </a>
+
+                <a href="{{ url_for('super_admin.delete_amount', amount_id=a.id) }}" class="btn btn-sm btn-danger"
+                    onclick="return confirm('Delete this amount?')">
+                    Delete
+                </a>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="4" class="text-center text-muted">No amounts added yet.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

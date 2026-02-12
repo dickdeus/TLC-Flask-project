@@ -1,0 +1,68 @@
+<!-- ============================================ -->
+<!-- 4. lecturer/add_result.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Add Result - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Add/Update Result</h2>
+                <a href="{{ url_for('lecturer.results') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('lecturer.add_result') }}">
+                        <div class="mb-3">
+                            <label for="subject_id" class="form-label">Subject *</label>
+                            <select name="subject_id" id="subject_id" class="form-select" required>
+                                <option value="">Select Subject</option>
+                                {% for ls in subjects %}
+                                <option value="{{ ls.subject.subject_id }}">
+                                    {{ ls.subject.subject_name }} ({{ ls.subject.subject_code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label">Student ID *</label>
+                            <input type="text" class="form-control" id="student_id" name="student_id" 
+                                   placeholder="Enter student ID" required>
+                            <small class="form-text text-muted">Enter the student's registration ID</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="score" class="form-label">Score *</label>
+                            <input type="number" class="form-control" id="score" name="score" 
+                                   min="0" max="100" step="0.01" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="exam_date" class="form-label">Exam Date *</label>
+                            <input type="date" class="form-control" id="exam_date" name="exam_date" required>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Result
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle"></i> 
+                <strong>Note:</strong> If a result already exists for this student and subject, it will be updated.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

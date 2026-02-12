@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+    <h4 class="mb-3">Student Status Management</h4>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between">
+            <span>Status Types</span>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">Add New</button>
+            <a href="{{ url_for('super_admin.settings') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Settings
+            </a>
+        </div>
+
+        <div class="card-body">
+            <table class="table table-bordered table-sm">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Status Name</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in statuses %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ s.status_name }}</td>
+                        <td>
+                            <a href="{{ url_for('super_admin.delete_student_status', id=s.id) }}" class="btn btn-danger btn-sm">Delete</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center">No status types found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('super_admin.add_student_status') }}" class="modal-content">
+            <div class="modal-header">
+                <h5>Add Student Status</h5>
+            </div>
+
+            <div class="modal-body">
+                <label>Status Name</label>
+                <input type="text" name="name" class="form-control" required>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

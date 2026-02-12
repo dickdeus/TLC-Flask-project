@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}My Timetable - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar3"></i> My Class Timetable</h2>
+        <div>
+            <button onclick="window.print()" class="btn btn-success">
+                <i class="bi bi-printer"></i> Print
+            </button>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Enrolled Subjects -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-book"></i> My Enrolled Subjects</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if enrollments %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject Name</th>
+                            <th>Lecturer</th>
+                            <th>Office</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                        <tr>
+                            <td><strong>{{ enrollment.subject.code }}</strong></td>
+                            <td>{{ enrollment.subject.subject_name }}</td>
+                            <td>
+                                {% if subject_lecturers.get(enrollment.subject.id) %}
+                                    {{ subject_lecturers[enrollment.subject.id].full_name }}
+                                {% else %}
+                                    TBA
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if subject_lecturers.get(enrollment.subject.id) %}
+                                    {{ subject_lecturers[enrollment.subject.id].office or 'N/A' }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="p-3 text-muted mb-0">No enrolled subjects.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Weekly Timetable Template -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-calendar-week"></i> Weekly Schedule</h5>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 
+                Please check with your lecturer or department for the specific class schedule and venues.
+            </div>
+
+            <!-- Basic timetable structure -->
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>Monday</th>
+                            <th>Tuesday</th>
+                            <th>Wednesday</th>
+                            <th>Thursday</th>
+                            <th>Friday</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>8:00 - 10:00</strong></td>
+                            <td colspan="5" class="text-center text-muted">Schedule to be updated</td>
+                        </tr>
+                        <tr>
+                            <td><strong>10:00 - 12:00</strong></td>
+                            <td colspan="5" class="text-center text-muted">Schedule to be updated</td>
+                        </tr>
+                        <tr>
+                            <td><strong>12:00 - 14:00</strong></td>
+                            <td colspan="5" class="text-center bg-light">LUNCH BREAK</td>
+                        </tr>
+                        <tr>
+                            <td><strong>14:00 - 16:00</strong></td>
+                            <td colspan="5" class="text-center text-muted">Schedule to be updated</td>
+                        </tr>
+                        <tr>
+                            <td><strong>16:00 - 18:00</strong></td>
+                            <td colspan="5" class="text-center text-muted">Schedule to be updated</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

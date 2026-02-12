@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Make Payment - {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('super_admin.dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student.list_students') }}">Students</a></li>
+            <li class="breadcrumb-item active">Make Payment</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h4 class="mb-1">{{ student.full_name }}</h4>
+                    <p class="text-muted mb-0">ID: {{ student.student_id }} | Program: {{ student.program.program_name if student.program else 'N/A' }}</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <small class="text-muted text-uppercase fw-bold">Total Outstanding</small>
+                    <h3 class="text-danger mb-0">TZS {{ "{:,.2f}".format(student.balance or 0) }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>Record New Payment</h5>
+        </div>
+        <div class="card-body p-4">
+            {% if invoices %}
+            <form method="POST" action="{{ url_for('payment.payment_create', student_id=student.student_id) }}" id="paymentForm" class="needs-validation" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="invoice_id" class="form-label fw-bold">1. Select Invoice <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-lg" id="invoice_id" name="invoice_id" required>
+                            <option value="">-- Select Invoice --</option>
+                            {% for invoice in invoices %}
+                            <option value="{{ invoice.id }}" 
+                                    data-balance="{{ invoice.balance }}"
+                                    data-total="{{ invoice.total_amount }}"
+                                    data-paid="{{ invoice.paid_amount }}"
+                                    data-type="{{ invoice.invoice_type }}"
+                                    data-number="{{ invoice.invoice_number }}">
+                                {{ invoice.invoice_number }} - {{ invoice.invoice_type.title() }} 
+                                (Bal: TZS {{ "{:,.0f}".format(invoice.balance) }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="amount" class="form-label fw-bold">2. Payment Amount (TZS) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control form-control-lg" id="amount" name="amount" 
+                               step="0.01" min="0.01" placeholder="0.00" required>
+                        <div class="mt-1">
+                            <small id="balanceInfo" class="fw-bold"></small>
+                        </div>
+                    </div>
+
+                    <div class="col-12" id="otherFeeSelection" style="display: none;">
+                        <div class="p-3 border rounded bg-light">
+                            <label class="form-label text-primary fw-bold mb-2"><i class="fas fa-tags me-1"></i> Quick Select Item</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for item in other_fee_items %}
+                                <button type="button" class="btn btn-sm btn-outline-primary fee-shortcut" 
+                                        data-amount="{{ item.amount }}" 
+                                        data-name="{{ item.name }}">
+                                    + {{ item.name }} ({{ "{:,.0f}".format(item.amount) }})
+                                </button>
+                                {% endfor %}
+                                <button type="button" class="btn btn-sm btn-link text-muted" id="clearSelection">Reset to Full Balance</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="payment_method" class="form-label fw-bold">Payment Method <span class="text-danger">*</span></label>
+                        <select class="form-select" id="payment_method" name="payment_method" required>
+                            <option value="">-- Choose Method --</option>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="reference_number" class="form-label fw-bold">Reference Number</label>
+                        <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="Ref/Tx ID">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="payment_date" class="form-label fw-bold">Date</label>
+                        <input type="date" class="form-control" id="payment_date" name="payment_date" value="{{ datetime.now().strftime('%Y-%m-%d') }}">
+                    </div>
+
+                    <div class="col-12">
+                        <label for="description" class="form-label fw-bold">Payment Description</label>
+                        <input type="text" class="form-control" id="description" name="description" placeholder="e.g., Payment for Tuition and Uniform">
+                    </div>
+                    
+                </div>
+
+                <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                    <a href="{{ url_for('payment.student_payments', student_id=student.student_id) }}" class="btn btn-light border px-4">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-5 fw-bold" id="submitBtn">
+                        Confirm & Record Payment
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle text-success mb-3" style="font-size: 3rem;"></i>
+                <h5>No Unpaid Invoices</h5>
+                <p class="text-muted">This student is fully cleared.</p>
+                <a href="{{ url_for('payment.invoice_create', student_id=student.student_id) }}" class="btn btn-primary">Create New Invoice</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const invoiceSelect = document.getElementById('invoice_id');
+    const amountInput = document.getElementById('amount');
+    const balanceInfo = document.getElementById('balanceInfo');
+    const descInput = document.getElementById('description');
+    const otherFeeDiv = document.getElementById('otherFeeSelection');
+    const hostelDateDiv = document.getElementById('hostelDateContainer');
+    const feeButtons = document.querySelectorAll('.fee-shortcut');
+    const clearBtn = document.getElementById('clearSelection');
+    const paymentDateInput = document.getElementById('payment_date');
+
+    invoiceSelect.addEventListener('change', function() {
+        const selected = this.options[this.selectedIndex];
+        
+        if (this.value) {
+            const balance = parseFloat(selected.dataset.balance);
+            const type = selected.dataset.type;
+            
+            // UI Updates
+            balanceInfo.innerHTML = `Remaining Invoice Balance: <span class="text-primary">TZS ${balance.toLocaleString()}</span>`;
+            amountInput.value = balance.toFixed(2);
+            amountInput.max = balance;
+            
+            // Toggle Section Visibility
+            if (type === 'hostel') {
+                hostelDateDiv.style.display = 'block';
+                otherFeeDiv.style.display = 'none';
+                paymentDateInput.parentElement.style.display = 'none'; // Hide single date
+            } else if (type === 'academic') {
+                hostelDateDiv.style.display = 'none';
+                otherFeeDiv.style.display = 'block';
+                paymentDateInput.parentElement.style.display = 'none'; // Hide single date
+            } else {
+                hostelDateDiv.style.display = 'none';
+                otherFeeDiv.style.display = 'none';
+                paymentDateInput.parentElement.style.display = 'block';
+            }
+
+            descInput.value = `Payment for ${selected.dataset.number}`;
+        } else {
+            balanceInfo.innerHTML = '';
+            otherFeeDiv.style.display = 'none';
+            hostelDateDiv.style.display = 'none';
+            amountInput.value = '';
+        }
+    });
+
+    // Smart "Other Fee" Logic
+    feeButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const selected = invoiceSelect.options[invoiceSelect.selectedIndex];
+            if (!selected.value) return;
+
+            const invoiceBalance = parseFloat(selected.dataset.balance);
+            const itemPrice = parseFloat(this.dataset.amount);
+            const itemName = this.dataset.name;
+            
+            // Logic: If the item costs 70k but only 20k is left on invoice, pay 20k
+            let finalAmount = itemPrice;
+            if (itemPrice > invoiceBalance) {
+                finalAmount = invoiceBalance;
+                descInput.value = `Final payment for ${itemName}`;
+            } else {
+                descInput.value = `Partial/Full payment for ${itemName}`;
+            }
+            
+            amountInput.value = finalAmount.toFixed(2);
+            
+            // Visual Toggle
+            feeButtons.forEach(b => b.classList.replace('btn-primary', 'btn-outline-primary'));
+            this.classList.replace('btn-outline-primary', 'btn-primary');
+        });
+    });
+
+    clearBtn.addEventListener('click', function() {
+        const selected = invoiceSelect.options[invoiceSelect.selectedIndex];
+        if (selected) {
+            amountInput.value = parseFloat(selected.dataset.balance).toFixed(2);
+            descInput.value = `Full payment for ${selected.dataset.number}`;
+            feeButtons.forEach(b => b.classList.replace('btn-primary', 'btn-outline-primary'));
+        }
+    });
+});
+</script>
+{% block scripts %}

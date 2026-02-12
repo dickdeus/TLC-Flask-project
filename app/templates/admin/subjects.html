@@ -1,0 +1,132 @@
+<!-- ============================================ -->
+<!-- 6. admin/subjects.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Subjects - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Subject Management</h2>
+        <div>
+            <a href="{{ url_for('subject.add_subject') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add Subject
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('subject.subjects') }}" class="row g-3">
+                <div class="col-md-5">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search by subject name or code..." 
+                           value="{{ search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="type" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Types</option>
+                        <option value="common" {% if filter_type == 'common' %}selected{% endif %}>Common Subjects</option>
+                        <option value="program" {% if filter_type == 'program' %}selected{% endif %}>Program Subjects</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                    <a href="{{ url_for('subject.subjects') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Subjects Table -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">All Subjects ({{ subjects.total }})</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if subjects.items %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject Name</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subjects.items %}
+                        <tr>
+                            <td><strong>{{ subject.code }}</strong></td>
+                            <td>{{ subject.subject_name }}</td>
+                            <td>
+                                <span class="badge {% if subject.is_common %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ 'Common' if subject.is_common else 'Program Specific' }}
+                                </span>
+                            </td>
+                            <td>{{ subject.description[:50] + '...' if subject.description and subject.description|length > 50 else subject.description or 'N/A' }}</td>
+                            <td>
+                                <a href="{{ url_for('subject.subject_detail', subject_id=subject.id) }}" 
+                                class="btn btn-sm btn-info" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('subject.edit_subject', subject_id=subject.id) }}" 
+                                class="btn btn-sm btn-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if subjects.pages > 1 %}
+            <div class="card-footer">
+                <nav>
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if subjects.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('subject.subjects', page=subjects.prev_num, search=search, type=filter_type) }}">Previous</a>
+                        </li>
+                        {% endif %}
+
+                        {% for page_num in subjects.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {% if page_num == subjects.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('subject.subjects', page=page_num, search=search, type=filter_type) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if subjects.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('subject.subjects', page=subjects.next_num, search=search, type=filter_type) }}">Next</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="p-4 text-center text-muted">
+                <i class="fas fa-book fa-3x mb-3"></i>
+                <p>No subjects found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

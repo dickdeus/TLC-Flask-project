@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Create Timetable{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Add Class to Timetable</h2>
+                    <p class="text-muted mb-0">Schedule a new class</p>
+                </div>
+                <a href="{{ url_for('lecturer.timetable') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Timetable
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('lecturer.create_timetable') }}">
+                        <div class="row g-3">
+                            <!-- Subject Selection -->
+                            <div class="col-12">
+                                <label for="subject_id" class="form-label">Subject <span class="text-danger">*</span></label>
+                                <select name="subject_id" id="subject_id" class="form-select" required>
+                                    <option value="">Select Subject</option>
+                                    {% for subject in subjects %}
+                                    <option value="{{ subject.id }}">
+                                        {{ subject.subject_name }} ({{ subject.subject_code }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Day of Week -->
+                            <div class="col-md-12">
+                                <label for="day_of_week" class="form-label">Day of Week <span class="text-danger">*</span></label>
+                                <select name="day_of_week" id="day_of_week" class="form-select" required>
+                                    <option value="">Select Day</option>
+                                    {% for day in days %}
+                                    <option value="{{ day }}">{{ day }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Time Selection -->
+                            <div class="col-md-6">
+                                <label for="start_time" class="form-label">Start Time <span class="text-danger">*</span></label>
+                                <input type="time" name="start_time" id="start_time" class="form-control" required>
+                                <div class="form-text">Format: HH:MM (24-hour)</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="end_time" class="form-label">End Time <span class="text-danger">*</span></label>
+                                <input type="time" name="end_time" id="end_time" class="form-control" required>
+                                <div class="form-text">Format: HH:MM (24-hour)</div>
+                            </div>
+
+                            <!-- Room -->
+                            <div class="col-12">
+                                <label for="room" class="form-label">Room/Location</label>
+                                <input type="text" name="room" id="room" class="form-control" 
+                                       placeholder="e.g., Room 201, Lab 3, Online">
+                                <div class="form-text">Optional: Specify the classroom or location</div>
+                            </div>
+
+                            <!-- Duration Preview -->
+                            <div class="col-12">
+                                <div class="alert alert-info" id="durationPreview">
+                                    <i class="fas fa-clock me-2"></i>
+                                    <strong>Duration:</strong> Select start and end times to see duration
+                                </div>
+                            </div>
+
+                            <!-- Submit Buttons -->
+                            <div class="col-12">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="{{ url_for('lecturer.timetable') }}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-1"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i>Add to Timetable
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Time Slots -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Common Time Slots</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('08:00', '10:00')">
+                                08:00 - 10:00 (2 hours)
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('10:00', '12:00')">
+                                10:00 - 12:00 (2 hours)
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('14:00', '16:00')">
+                                14:00 - 16:00 (2 hours)
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('16:00', '18:00')">
+                                16:00 - 18:00 (2 hours)
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('09:00', '11:00')">
+                                09:00 - 11:00 (2 hours)
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" 
+                                    onclick="setTime('13:00', '15:00')">
+                                13:00 - 15:00 (2 hours)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setTime(start, end) {
+    document.getElementById('start_time').value = start;
+    document.getElementById('end_time').value = end;
+    updateDuration();
+}
+
+function updateDuration() {
+    const startTime = document.getElementById('start_time').value;
+    const endTime = document.getElementById('end_time').value;
+    const preview = document.getElementById('durationPreview');
+    
+    if (startTime && endTime) {
+        const start = new Date(`2000-01-01T${startTime}`);
+        const end = new Date(`2000-01-01T${endTime}`);
+        
+        if (end <= start) {
+            preview.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i><strong>Error:</strong> End time must be after start time';
+            preview.className = 'alert alert-danger';
+            return;
+        }
+        
+        const diff = (end - start) / 1000 / 60; // minutes
+        const hours = Math.floor(diff / 60);
+        const minutes = diff % 60;
+        
+        let durationText = '';
+        if (hours > 0) durationText += `${hours} hour${hours > 1 ? 's' : ''}`;
+        if (minutes > 0) durationText += ` ${minutes} minute${minutes > 1 ? 's' : ''}`;
+        
+        preview.innerHTML = `<i class="fas fa-clock me-2"></i><strong>Duration:</strong> ${durationText}`;
+        preview.className = 'alert alert-success';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('start_time').addEventListener('change', updateDuration);
+    document.getElementById('end_time').addEventListener('change', updateDuration);
+});
+</script>
+{% endblock %}

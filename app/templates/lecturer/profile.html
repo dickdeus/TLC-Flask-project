@@ -1,0 +1,62 @@
+<!-- ============================================ -->
+<!-- 6. lecturer/profile.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}My Profile - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>My Profile</h2>
+                <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Dashboard
+                </a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('lecturer.profile') }}">
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   value="{{ lecturer_info.full_name }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ current_user.email }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="office" class="form-label">Office</label>
+                            <input type="text" class="form-control" id="office" name="office" 
+                                   value="{{ lecturer_info.office or '' }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   value="{{ lecturer_info.phone or '' }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Lecturer ID</label>
+                            <input type="text" class="form-control" value="{{ lecturer_info.lecturer_id }}" disabled>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Profile
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

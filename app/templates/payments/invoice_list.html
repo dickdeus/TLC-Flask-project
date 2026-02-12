@@ -1,0 +1,722 @@
+{% extends "base.html" %}
+
+{% block title %}Student Invoices - Consolidated View{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-file-invoice"></i> Student Invoices</h2>
+            <p class="text-muted">Consolidated view - Academic, Hostel & Other fees per student</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{{ url_for('payment.invoice_new') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Invoice
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <!-- Academic Fees Card -->
+        <div class="col-md-3 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Fees (Active)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total Amount:</small>
+                        <h4 class="mb-0">TZS {{ "{:,.2f}".format(academic_total) }}</h4>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Paid:</small>
+                        <h5 class="text-success mb-0">TZS {{ "{:,.2f}".format(academic_paid) }}</h5>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Balance:</small>
+                        <h5 class="text-danger mb-0">TZS {{ "{:,.2f}".format(academic_balance) }}</h5>
+                    </div>
+                    {% if academic_total > 0 %}
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (academic_paid / academic_total * 100) }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f" | format(academic_paid / academic_total * 100) }}% paid</small>
+                    {% else %}
+                    <small class="text-muted">0.0% paid</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Hostel Fees Card -->
+        <div class="col-md-3 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-bed"></i> Hostel Fees (Active)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total Amount:</small>
+                        <h4 class="mb-0">TZS {{ "{:,.2f}".format(hostel_total) }}</h4>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Paid:</small>
+                        <h5 class="text-success mb-0">TZS {{ "{:,.2f}".format(hostel_paid) }}</h5>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Balance:</small>
+                        <h5 class="text-danger mb-0">TZS {{ "{:,.2f}".format(hostel_balance) }}</h5>
+                    </div>
+                    {% if hostel_total > 0 %}
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (hostel_paid / hostel_total * 100) }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f" | format(hostel_paid / hostel_total * 100) }}% paid</small>
+                    {% else %}
+                    <small class="text-muted">0.0% paid</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Other Fees Card -->
+        <div class="col-md-2 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Other Fees</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total:</small>
+                        <h5 class="mb-0">TZS {{ "{:,.0f}".format(other_total) }}</h5>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Paid:</small>
+                        <h6 class="text-success mb-0">TZS {{ "{:,.0f}".format(other_paid) }}</h6>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Balance:</small>
+                        <h6 class="text-danger mb-0">TZS {{ "{:,.0f}".format(other_balance) }}</h6>
+                    </div>
+                    {% if other_total > 0 %}
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" style="width: {{ (other_paid / other_total * 100) }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f" | format(other_paid / other_total * 100) }}% paid</small>
+                    {% else %}
+                    <small class="text-muted">0.0% paid</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Inactive/Withdrawn Accounts Card -->
+        <div class="col-md-2 mb-3">
+            <div class="card shadow-sm h-100 border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-user-slash"></i> Inactive</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total:</small>
+                        <h6 class="mb-0 text-muted">TZS {{ "{:,.0f}".format(inactive_total) }}</h6>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Paid:</small>
+                        <h6 class="text-success mb-0">TZS {{ "{:,.0f}".format(inactive_paid) }}</h6>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Balance:</small>
+                        <h6 class="text-warning mb-0">TZS {{ "{:,.0f}".format(inactive_balance) }}</h6>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-info-circle"></i> Excluded from active totals
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overall Summary Card -->
+        <div class="col-md-2 mb-3">
+            <div class="card shadow-sm h-100 border-success" style="border-width: 2px;">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-money-bill-wave"></i> Active Total</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total Fees:</small>
+                        <h5 class="mb-0">TZS {{ "{:,.0f}".format(total_amount) }}</h5>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total Paid:</small>
+                        <h6 class="text-success mb-0">TZS {{ "{:,.0f}".format(total_paid) }}</h6>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Balance:</small>
+                        <h6 class="text-danger mb-0">TZS {{ "{:,.0f}".format(total_balance) }}</h6>
+                    </div>
+                    {% if total_amount > 0 %}
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (total_paid / total_amount * 100) }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f" | format(total_paid / total_amount * 100) }}% paid</small>
+                    {% else %}
+                    <small class="text-muted">0.0% paid</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Info Row -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="alert alert-info">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <strong>Active Students:</strong> {{ active_student_count }}
+                        <br><small class="text-muted">Fees shown in summary cards</small>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Inactive/Withdrawn:</strong> {{ inactive_student_count }}
+                        <br><small class="text-muted">Excluded from active totals</small>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Grand Total (All):</strong> TZS {{ "{:,.2f}".format(grand_total_all) }}
+                        <br><small class="text-muted">Including inactive accounts</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search student name or ID..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Payment Status</option>
+                        <option value="unpaid" {% if selected_status == 'unpaid' %}selected{% endif %}>Unpaid</option>
+                        <option value="partial" {% if selected_status == 'partial' %}selected{% endif %}>Partial</option>
+                        <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Fully Paid</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="student_status" class="form-select">
+                        <option value="">All Students</option>
+                        <option value="active" {% if selected_student_status == 'active' %}selected{% endif %}>Active Only</option>
+                        <option value="inactive" {% if selected_student_status == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                        <option value="withdrawn" {% if selected_student_status == 'withdrawn' %}selected{% endif %}>Withdrawn Only</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ url_for('payment.invoice_list') }}" class="btn btn-secondary w-100">
+                        <i class="fas fa-redo"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Consolidated Students Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if students.items %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 5%;">No</th>
+                            <th style="width: 15%;">Student</th>
+                            <th style="width: 8%;">Status</th>
+                            <th style="width: 12%;">Academic Fees</th>
+                            <th style="width: 12%;">Hostel Fees</th>
+                            <th style="width: 12%;">Other Fees</th>
+                            <th style="width: 11%;">Total Amount:TZS</th>
+                            <th style="width: 11%;">Total Paid: TZS</th>
+                            <th style="width: 11%;">Balance Due: TZS</th>
+                            <th style="width: 3%;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student_data in students.items %}
+                        <tr {% if student_data.status in ['inactive', 'withdrawn', 'on_break'] %}class="table-warning"{% endif %}>
+                            <td>{{ loop.index + (students.page - 1) * students.per_page }}</td>
+                            
+                            <!-- Student Info -->
+                            <td>
+                                <strong>{{ student_data.full_name }}</strong><br>
+                                <small class="text-muted">{{ student_data.student_id }}</small>
+                            </td>
+                            
+                            <!-- Student Status -->
+                            <td>
+                                {% if student_data.student_status in ['active', 'enrolled'] or not student_data.student_status %}
+                                    <span class="badge bg-success">Active</span>
+                                {% elif student_data.student_status == 'inactive' %}
+                                    <span class="badge bg-warning">Inactive</span>
+                                {% elif student_data.student_status == 'withdrawn' %}
+                                    <span class="badge bg-danger">Withdrawn</span>
+                                {% elif student_data.student_status == 'on_break' %}
+                                    <span class="badge bg-info">On Break</span>
+                                {% endif %}
+                            </td>
+                            
+                            <!-- Academic Fees WITH LINK -->
+                            <td>
+                                <a href="#" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#academicModal{{ student_data.id }}" 
+                                    data-student-id="{{ student_data.student_id }}"
+                                    data-invoice-type="academic"
+                                    class="invoice-details-link text-decoration-none" 
+                                    title="Click to view details">
+                                    <div class="small">
+                                        <div><strong>Total:</strong> {{ "{:,.0f}".format(student_data.academic_total) }}</div>
+                                        <div class="text-success"><strong>Paid:</strong> {{ "{:,.0f}".format(student_data.academic_paid) }}</div>
+                                        <div class="text-danger"><strong>Balance:</strong> {{ "{:,.0f}".format(student_data.academic_total - student_data.academic_paid) }}</div>
+                                    </div>
+                                    {% if student_data.academic_total > 0 %}
+                                    <div class="progress mt-1" style="height: 4px;">
+                                        <div class="progress-bar bg-primary" style="width: {{ (student_data.academic_paid / student_data.academic_total * 100) }}%"></div>
+                                    </div>
+                                    <small class="text-primary"><i class="fas fa-eye"></i> View Details</small>
+                                    {% endif %}
+                                </a>
+                            </td>
+                            
+                            <!-- Hostel Fees WITH LINK -->
+                            <td>
+                                <a href="#" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#hostelModal{{ student_data.id }}" 
+                                    data-student-id="{{ student_data.student_id }}"
+                                    data-invoice-type="hostel"
+                                    class="invoice-details-link text-decoration-none" 
+                                    title="Click to view details">
+                                    <div class="small">
+                                        <div><strong>Total:</strong> {{ "{:,.0f}".format(student_data.hostel_total) }}</div>
+                                        <div class="text-success"><strong>Paid:</strong> {{ "{:,.0f}".format(student_data.hostel_paid) }}</div>
+                                        <div class="text-danger"><strong>Balance:</strong> {{ "{:,.0f}".format(student_data.hostel_total - student_data.hostel_paid) }}</div>
+                                    </div>
+                                    {% if student_data.hostel_total > 0 %}
+                                    <div class="progress mt-1" style="height: 4px;">
+                                        <div class="progress-bar bg-info" style="width: {{ (student_data.hostel_paid / student_data.hostel_total * 100) }}%"></div>
+                                    </div>
+                                    <small class="text-info"><i class="fas fa-eye"></i> View Details</small>
+                                    {% endif %}
+                                </a>
+                            </td>
+                            
+                            <!-- Other Fees WITH LINK -->
+                            <td>
+                                <a href="#" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#otherModal{{ student_data.id }}" 
+                                    data-student-id="{{ student_data.student_id }}"
+                                    data-invoice-type="other"
+                                    class="invoice-details-link text-decoration-none" 
+                                    title="Click to view details">
+                                    <div class="small">
+                                        <div><strong>Total:</strong> {{ "{:,.0f}".format(student_data.other_total) }}</div>
+                                        <div class="text-success"><strong>Paid:</strong> {{ "{:,.0f}".format(student_data.other_paid) }}</div>
+                                        <div class="text-danger"><strong>Balance:</strong> {{ "{:,.0f}".format(student_data.other_total - student_data.other_paid) }}</div>
+                                    </div>
+                                    {% if student_data.other_total > 0 %}
+                                    <div class="progress mt-1" style="height: 4px;">
+                                        <div class="progress-bar bg-warning" style="width: {{ (student_data.other_paid / student_data.other_total * 100) }}%"></div>
+                                    </div>
+                                    <small class="text-warning"><i class="fas fa-eye"></i> View Details</small>
+                                    {% endif %}
+                                </a>
+                            </td>                       
+                            
+                            <!-- Total Amount -->
+                            <td>
+                                <strong class="text-primary">{{ "{:,.0f}".format(student_data.total_amount) }}</strong>
+                                <br>
+                                {% if student_data.earliest_due_date %}
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-alt"></i> Due: {{ student_data.earliest_due_date.strftime('%d/%m/%Y') }}
+                                    </small>
+                                {% endif %}
+                            </td>
+                            
+                            <!-- Total Paid -->
+                            <td>
+                                <strong class="text-success">{{ "{:,.0f}".format(student_data.total_paid) }}</strong>
+                            </td>
+                            
+                            <!-- Balance Due -->
+                            <td>
+                                <strong class="{% if student_data.total_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ "{:,.0f}".format(student_data.total_balance) }}
+                                </strong>
+                                {% if student_data.total_balance == 0 %}
+                                <br><span class="badge bg-success badge-sm">Fully Paid</span>
+                                {% elif student_data.total_paid > 0 %}
+                                <br><span class="badge bg-warning badge-sm">Partial</span>
+                                {% else %}
+                                <br><span class="badge bg-danger badge-sm">Unpaid</span>
+                                {% endif %}
+                            </td>
+                            
+                            <!-- Actions -->
+                            <td>
+                                <div class="btn-group-vertical btn-group-sm">
+                                    <a href="{{ url_for('super_admin.student_detail', student_id=student_data.student_id) }}" 
+                                       class="btn btn-outline-primary btn-sm"
+                                       title="View Student">
+                                        <i class="fas fa-user"></i>
+                                    </a>
+                                    <a href="{{ url_for('payment.invoice_create', student_id=student_data.student_id) }}" 
+                                       class="btn btn-outline-success btn-sm"
+                                       title="New Invoice">
+                                        <i class="fas fa-plus"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Academic Invoice Details Modal -->
+                        <div class="modal fade" id="academicModal{{ student_data.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-graduation-cap me-2"></i>Academic Invoices - {{ student_data.full_name }}
+                                        </h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body" id="academicModalBody{{ student_data.id }}">
+                                        <div class="text-center py-4">
+                                            <div class="spinner-border text-primary" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <p class="text-muted mt-2">Loading invoices...</p>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <a href="{{ url_for('payment.invoice_create', student_id=student_data.student_id) }}?type=academic" 
+                                           class="btn btn-primary">
+                                            <i class="fas fa-plus me-1"></i>New Academic Invoice
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hostel Invoice Details Modal -->
+                        <div class="modal fade" id="hostelModal{{ student_data.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-info text-white">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-bed me-2"></i>Hostel Invoices - {{ student_data.full_name }}
+                                        </h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body" id="hostelModalBody{{ student_data.id }}">
+                                        <div class="text-center py-4">
+                                            <div class="spinner-border text-info" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <p class="text-muted mt-2">Loading invoices...</p>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <a href="{{ url_for('payment.invoice_create', student_id=student_data.student_id) }}?type=hostel" 
+                                           class="btn btn-info text-white">
+                                            <i class="fas fa-plus me-1"></i>New Hostel Invoice
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Other Fees Modal -->
+                        <div class="modal fade" id="otherModal{{ student_data.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-warning text-dark">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-receipt me-2"></i>Other Fees - {{ student_data.full_name }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body" id="otherModalBody{{ student_data.id }}">
+                                        <div class="text-center py-4">
+                                            <div class="spinner-border text-warning" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <p class="text-muted mt-2">Loading invoices...</p>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <a href="{{ url_for('payment.invoice_create', student_id=student_data.student_id) }}?type=other" 
+                                           class="btn btn-warning">
+                                            <i class="fas fa-plus me-1"></i>New Other Fee Invoice
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if students.pages > 1 %}
+            <div class="card-footer">
+                <nav>
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item {% if not students.has_prev %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('payment.invoice_list', page=students.prev_num, status=selected_status, search=search_query, student_status=selected_student_status) }}">Previous</a>
+                        </li>
+                        {% for page_num in students.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {% if page_num == students.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('payment.invoice_list', page=page_num, status=selected_status, search=search_query, student_status=selected_student_status) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            {% endif %}
+                        {% endfor %}
+                        <li class="page-item {% if not students.has_next %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('payment.invoice_list', page=students.next_num, status=selected_status, search=search_query, student_status=selected_student_status) }}">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center p-5">
+                <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No Students with Invoices Found</h5>
+                <p class="text-muted">Create invoices to get started</p>
+                <a href="{{ url_for('payment.invoice_new') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Create Invoice
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.badge-sm {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa !important;
+    transform: scale(1.005);
+}
+
+.progress {
+    background-color: #e9ecef;
+}
+</style>
+
+<!-- FIXED JAVASCRIPT FOR INVOICE MODAL -->
+<!-- Replace the existing <script> section in your invoice_list.html template -->
+
+<script>
+// Enhanced modal loading with better error handling
+document.addEventListener('DOMContentLoaded', function() {
+    // Attach event listeners to all invoice detail links
+    document.querySelectorAll('.invoice-details-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Get data from the clicked link
+            const studentId = this.getAttribute('data-student-id');
+            const invoiceType = this.getAttribute('data-invoice-type');
+            const modalTarget = this.getAttribute('data-bs-target');
+            
+            // Extract the database ID from modal target (e.g., "#academicModal123" -> "123")
+            const dbId = modalTarget.replace(`#${invoiceType}Modal`, '');
+            
+            console.log('Loading invoices:', { studentId, invoiceType, dbId });
+            
+            // Load the invoice data
+            loadInvoices(studentId, invoiceType, dbId);
+        });
+    });
+});
+
+function loadInvoices(studentId, invoiceType, dbId) {
+    const modalBody = document.getElementById(`${invoiceType}ModalBody${dbId}`);
+    
+    if (!modalBody) {
+        console.error(`Modal body not found: ${invoiceType}ModalBody${dbId}`);
+        return;
+    }
+    
+    console.log(`Fetching ${invoiceType} invoices for student ${studentId}...`);
+    
+    // FIXED: Build the correct API URL matching your route
+    const apiUrl = `/payment/api/student/${studentId}/invoices/${invoiceType}`;
+    console.log('API URL:', apiUrl);
+    
+    // Show loading spinner
+    modalBody.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-muted mt-2">Loading ${invoiceType} invoices...</p>
+        </div>
+    `;
+    
+    fetch(apiUrl)
+        .then(response => {
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                return response.text().then(text => {
+                    throw new Error(`HTTP ${response.status}: ${text}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Received data:', data);
+            
+            if (data.success && data.invoices && data.invoices.length > 0) {
+                // Build the invoice table
+                let html = `
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Description</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Amount</th>
+                                    <th>Paid</th>
+                                    <th>Balance</th>
+                                    <th>Recorded By</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                
+                data.invoices.forEach(inv => {
+                    const statusBadge = inv.status === 'paid' 
+                        ? '<span class="badge bg-success">Paid</span>'
+                        : inv.status === 'partial'
+                        ? '<span class="badge bg-warning">Partial</span>'
+                        : '<span class="badge bg-danger">Unpaid</span>';
+                    
+                    html += `
+                        <tr>
+                            <td>
+                                <code>${inv.invoice_number}</code>
+                                ${statusBadge}
+                            </td>
+                            <td><small>${inv.description}</small></td>
+                            <td><small>${inv.issue_date}</small></td>
+                            <td><small>${inv.due_date}</small></td>
+                            <td><strong>TZS ${formatNumber(inv.total_amount)}</strong></td>
+                            <td class="text-success"><strong>TZS ${formatNumber(inv.paid_amount)}</strong></td>
+                            <td class="${inv.balance > 0 ? 'text-danger' : 'text-success'}">
+                                <strong>TZS ${formatNumber(inv.balance)}</strong>
+                            </td>
+                            <td><small class="text-muted">${inv.recorded_by}</small></td>
+                            <td>
+                                <a href="/payment/invoices/${inv.id}" 
+                                   class="btn btn-sm btn-outline-primary" 
+                                   target="_blank" 
+                                   title="View Invoice">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>`;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-end">Totals:</th>
+                                    <th>TZS ${formatNumber(data.summary.total)}</th>
+                                    <th class="text-success">TZS ${formatNumber(data.summary.paid)}</th>
+                                    <th class="text-danger">TZS ${formatNumber(data.summary.balance)}</th>
+                                    <th colspan="2"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>`;
+                
+                modalBody.innerHTML = html;
+            } else {
+                modalBody.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No ${invoiceType} invoices found</h5>
+                        <p class="text-muted">This student doesn't have any ${invoiceType} invoices yet.</p>
+                        <small class="text-muted">Student ID: ${studentId}</small>
+                    </div>`;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading invoices:', error);
+            modalBody.innerHTML = `
+                <div class="alert alert-danger m-3">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-exclamation-triangle"></i> Error Loading Invoices
+                    </h6>
+                    <p class="mb-0">${error.message}</p>
+                    <hr>
+                    <p class="mb-0 small">
+                        <strong>Debug Information:</strong><br>
+                        - Student ID: ${studentId}<br>
+                        - Invoice Type: ${invoiceType}<br>
+                        - API URL: ${apiUrl}<br>
+                        - Check browser console (F12) for more details
+                    </p>
+                </div>`;
+        });
+}
+
+function formatNumber(num) {
+    if (num === null || num === undefined) return '0';
+    return new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(num);
+}
+</script>
+{% endblock %}

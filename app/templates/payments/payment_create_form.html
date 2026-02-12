@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}Record Payment{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-money-bill-wave"></i> Record Payment</h2>
+            <p class="text-muted">For: <strong>{{ student.full_name }}</strong> ({{ student.student_id }})</p>
+        </div>
+        <a href="{{ url_for('payment.payment_list') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    {% if not invoices %}
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>No Unpaid Invoices:</strong> This student has no outstanding invoices. Create an invoice first.
+        <a href="{{ url_for('payment.invoice_create', student_id=student.student_id) }}" class="btn btn-sm btn-primary ms-2">
+            Create Invoice
+        </a>
+    </div>
+    {% else %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="POST" id="paymentForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Select Invoice <span class="text-danger">*</span></label>
+                        <select name="invoice_id" id="invoiceSelect" class="form-select" required>
+                            <option value="">Choose an invoice</option>
+                            {% for invoice in invoices %}
+                            <option value="{{ invoice.id }}" 
+                                    data-balance="{{ invoice.balance }}"
+                                    data-number="{{ invoice.invoice_number }}"
+                                    data-type="{{ invoice.invoice_type }}"
+                                    data-desc="{{ invoice.description }}">
+                                {{ invoice.invoice_number }} - 
+                                {{ invoice.description if invoice.invoice_type == 'other' else invoice.invoice_type.title() }} 
+                                (Bal: TZS {{ "{:,.0f}".format(invoice.balance) }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Amount (TZS) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" id="amount" class="form-control" 
+                               step="0.01" min="0.01" required placeholder="0.00">
+                        <small class="form-text text-muted" id="maxAmountHint"></small>
+                    </div>
+
+                    <!-- OTHER FEE ITEM SELECTOR (Shown when 'other' invoice selected) -->
+                    <div class="col-12 mb-3" id="otherFeeItemSelector" style="display: none;">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-list-ul me-2"></i>Select Fee Item Being Paid
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted small mb-3">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Select which specific fee item this payment applies to, then enter the amount.
+                                    <span class="text-success fw-bold">Green = Fully Paid</span> | 
+                                    <span class="text-warning fw-bold">Yellow = Partially Paid</span>
+                                </p>
+                                <div class="row g-2" id="feeItemsContainer">
+                                    <!-- Will be populated dynamically -->
+                                    {% for item in other_fee_items %}
+                                    <div class="col-md-4 col-sm-6" data-fee-id="{{ item.id }}">
+                                        <div class="fee-item-card">
+                                            <div class="form-check">
+                                                <input class="form-check-input other-fee-radio" 
+                                                       type="radio" 
+                                                       name="fee_item_id" 
+                                                       id="feeItem{{ item.id }}" 
+                                                       value="{{ item.id }}"
+                                                       data-fee-name="{{ item.name }}"
+                                                       data-fee-amount="{{ item.amount }}">
+                                                <label class="form-check-label" for="feeItem{{ item.id }}">
+                                                    <strong>{{ item.name }}</strong>
+                                                    <br>
+                                                    <small class="text-muted fee-total">Total: TZS {{ "{:,.0f}".format(item.amount) }}</small>
+                                                    <br>
+                                                    <small class="text-success fee-paid" style="display:none;">Paid: TZS <span class="paid-amount">0</span></small>
+                                                    <br>
+                                                    <small class="text-danger fee-remaining" style="display:none;">Remaining: TZS <span class="remaining-amount">{{ "{:,.0f}".format(item.amount) }}</span></small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <input type="hidden" name="selected_fee_name" id="selectedFeeName">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="">Select Method</option>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3" id="academicDateContainer">
+                        <label class="form-label">Payment Date <span class="text-danger">*</span></label>
+                        <input type="date" name="payment_date" id="payment_date" class="form-control" value="{{ today }}">
+                    </div>
+
+                    <!-- HOSTEL DATE RANGE (Only for hostel invoices) -->
+                    <div id="hostelDateContainer" style="display: none;" class="col-12">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Period From <span class="text-danger">*</span></label>
+                                <input type="date" name="stay_from" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Period To <span class="text-danger">*</span></label>
+                                <input type="date" name="stay_to" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference_number" class="form-control" 
+                               placeholder="Transaction/Receipt Number">
+                    </div>
+                    
+                    
+
+
+                    <div class="col-12 mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" id="descriptionField" class="form-control" rows="2" 
+                                  placeholder="Additional payment notes"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('payment.payment_list') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Record Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const invoiceSelect = document.getElementById('invoiceSelect');
+    const amountInput = document.getElementById('amount');
+    const hintElement = document.getElementById('maxAmountHint');
+    const academicDateContainer = document.getElementById('academicDateContainer');
+    const hostelDateContainer = document.getElementById('hostelDateContainer');
+    const paymentDateInput = document.getElementById('payment_date');
+    const otherFeeItemSelector = document.getElementById('otherFeeItemSelector');
+    const otherFeeRadios = document.querySelectorAll('.other-fee-radio');
+    const descriptionField = document.getElementById('descriptionField');
+    const selectedFeeNameInput = document.getElementById('selectedFeeName');
+
+    // Invoice selection handler
+    invoiceSelect?.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        
+        if (selectedOption.value) {
+            const balance = parseFloat(selectedOption.dataset.balance || 0);
+            const type = selectedOption.dataset.type;
+            const invoiceId = selectedOption.value;
+
+            // Set max amount to invoice balance
+            amountInput.max = balance;
+            amountInput.value = balance.toFixed(2);
+            hintElement.textContent = `Maximum: TZS ${balance.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+
+            // Reset fee item selection
+            otherFeeRadios.forEach(radio => radio.checked = false);
+            selectedFeeNameInput.value = '';
+
+            // Handle different invoice types
+            if (type === 'hostel') {
+                hostelDateContainer.style.display = 'block';
+                //academicDateContainer.style.display = 'none';
+                otherFeeItemSelector.style.display = 'none';
+                paymentDateInput.removeAttribute('required');
+                
+            } else if (type === 'other') {
+                // OTHER: Show fee item selector and load payment history
+                otherFeeItemSelector.style.display = 'block';
+                hostelDateContainer.style.display = 'none';
+                //academicDateContainer.style.display = 'none';
+                paymentDateInput.value = "{{ today }}";
+                
+                // Load fee item payment history
+                loadFeeItemPaymentHistory(invoiceId);
+                
+            } else {
+                // ACADEMIC: Hide everything extra
+                hostelDateContainer.style.display = 'none';
+                //academicDateContainer.style.display = 'none';
+                otherFeeItemSelector.style.display = 'none';
+                paymentDateInput.value = "{{ today }}";
+            }
+        } else {
+            amountInput.value = '';
+            hintElement.textContent = '';
+            academicDateContainer.style.display = 'block';
+            hostelDateContainer.style.display = 'none';
+            otherFeeItemSelector.style.display = 'none';
+        }
+    });
+
+    // Function to load fee item payment history
+    function loadFeeItemPaymentHistory(invoiceId) {
+        fetch(`/payment/api/invoice/${invoiceId}/fee-items-status`)
+            .then(response => response.json())
+            .then(data => {
+                // Update each fee item card with payment status
+                data.fee_items.forEach(item => {
+                    const feeCard = document.querySelector(`[data-fee-id="${item.fee_id}"]`);
+                    if (feeCard) {
+                        const paidSpan = feeCard.querySelector('.paid-amount');
+                        const remainingSpan = feeCard.querySelector('.remaining-amount');
+                        const paidElement = feeCard.querySelector('.fee-paid');
+                        const remainingElement = feeCard.querySelector('.fee-remaining');
+                        const label = feeCard.querySelector('.form-check-label');
+                        
+                        if (item.paid > 0) {
+                            // Show paid and remaining amounts
+                            paidSpan.textContent = item.paid.toLocaleString('en-US', {minimumFractionDigits: 0});
+                            remainingSpan.textContent = item.remaining.toLocaleString('en-US', {minimumFractionDigits: 0});
+                            paidElement.style.display = 'block';
+                            remainingElement.style.display = 'block';
+                            
+                            // Color coding
+                            if (item.remaining <= 0) {
+                                // Fully paid - green
+                                label.classList.add('bg-success', 'bg-opacity-10', 'border-success');
+                                feeCard.querySelector('.form-check-input').disabled = true;
+                            } else {
+                                // Partially paid - yellow
+                                label.classList.add('bg-warning', 'bg-opacity-10', 'border-warning');
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('Error loading fee item status:', error);
+            });
+    }
+
+    // Fee item radio button handler
+    otherFeeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.checked) {
+                const feeName = this.dataset.feeName;
+                const feeAmount = parseFloat(this.dataset.feeAmount);
+                const feeCard = this.closest('[data-fee-id]');
+                
+                // Get remaining amount from display
+                const remainingSpan = feeCard.querySelector('.remaining-amount');
+                const remainingAmount = remainingSpan ? 
+                    parseFloat(remainingSpan.textContent.replace(/,/g, '')) : feeAmount;
+                
+                // Store the fee name
+                selectedFeeNameInput.value = feeName;
+                
+                // Auto-fill description
+                descriptionField.value = `Payment for ${feeName}`;
+                
+                // Set amount to remaining amount or invoice balance (whichever is lower)
+                const selectedOption = invoiceSelect.options[invoiceSelect.selectedIndex];
+                const invoiceBalance = parseFloat(selectedOption.dataset.balance || 0);
+                
+                const suggestedAmount = Math.min(remainingAmount, invoiceBalance);
+                amountInput.value = suggestedAmount.toFixed(2);
+                
+                // Update hint
+                hintElement.textContent = `Remaining for ${feeName}: TZS ${remainingAmount.toLocaleString('en-US', {minimumFractionDigits: 2})} | Invoice Balance: TZS ${invoiceBalance.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                
+                // Highlight selected fee
+                otherFeeRadios.forEach(r => {
+                    const label = document.querySelector(`label[for="${r.id}"]`);
+                    if (r === this) {
+                        label.classList.add('text-primary', 'fw-bold');
+                    } else {
+                        label.classList.remove('text-primary', 'fw-bold');
+                    }
+                });
+            }
+        });
+    });
+
+    // Amount validation
+    amountInput?.addEventListener('input', function() {
+        const selectedOption = invoiceSelect.options[invoiceSelect.selectedIndex];
+        if (selectedOption && selectedOption.value) {
+            const balance = parseFloat(selectedOption.dataset.balance || 0);
+            if (parseFloat(this.value) > balance) {
+                this.value = balance.toFixed(2);
+                alert('Amount cannot exceed invoice balance');
+            }
+        }
+    });
+
+    // Form validation before submit
+    document.getElementById('paymentForm')?.addEventListener('submit', function(e) {
+        const selectedOption = invoiceSelect.options[invoiceSelect.selectedIndex];
+        const invoiceType = selectedOption?.dataset.type;
+        
+        // If 'other' invoice selected, require fee item selection
+        if (invoiceType === 'other') {
+            const anyChecked = Array.from(otherFeeRadios).some(radio => radio.checked && !radio.disabled);
+            if (!anyChecked) {
+                e.preventDefault();
+                alert('Please select which fee item this payment is for');
+                return false;
+            }
+        }
+        
+        // Validate amount
+        const amount = parseFloat(amountInput.value);
+        if (amount <= 0) {
+            e.preventDefault();
+            alert('Please enter a valid payment amount');
+            return false;
+        }
+    });
+});
+</script>
+
+<style>
+.form-check-label {
+    cursor: pointer;
+    padding: 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+    display: block;
+    transition: all 0.2s;
+}
+
+.form-check-label:hover {
+    background-color: #f8f9fa;
+    border-color: #0d6efd;
+}
+
+.form-check-input:checked + .form-check-label {
+    background-color: #e7f1ff;
+    border-color: #0d6efd;
+}
+
+.form-check-input:disabled + .form-check-label {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.fee-item-card {
+    height: 100%;
+}
+
+.bg-success.bg-opacity-10 {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+}
+
+.bg-warning.bg-opacity-10 {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+}
+
+.border-success {
+    border-color: #198754 !important;
+    border-width: 2px !important;
+}
+
+.border-warning {
+    border-color: #ffc107 !important;
+    border-width: 2px !important;
+}
+</style>
+{% endblock %}

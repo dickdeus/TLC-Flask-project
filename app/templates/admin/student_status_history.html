@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Status History - {{ student.full_name }} - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-history"></i> Status History</h2>
+            <p class="text-muted">{{ student.full_name }} ({{ student.student_id }})</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+               class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Student
+            </a>
+        </div>
+    </div>
+    
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Complete Status Change History</h5>
+        </div>
+        <div class="card-body">
+            {% if history %}
+            <div class="timeline">
+                {% for record in history %}
+                <div class="row mb-4 pb-3 border-bottom">
+                    <div class="col-md-2 text-end">
+                        <div class="text-muted">
+                            <strong>{{ record.effective_date.strftime('%b %d, %Y') }}</strong><br>
+                            <small>{{ record.created_at.strftime('%I:%M %p') }}</small>
+                        </div>
+                    </div>
+                    <div class="col-md-10">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <span class="badge bg-secondary">{{ record.previous_status|title or 'None' }}</span>
+                                    <i class="fas fa-arrow-right mx-2"></i>
+                                    <span class="badge 
+                                        {% if record.new_status == 'active' %}bg-success
+                                        {% elif record.new_status == 'on_break' %}bg-warning text-dark
+                                        {% elif record.new_status == 'withdrawn' %}bg-danger
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ record.new_status|title }}
+                                    </span>
+                                </h5>
+                                
+                                <p class="mb-2">
+                                    <strong>Reason:</strong> 
+                                    <span class="badge bg-info">{{ record.reason_category|replace('_', ' ')|title }}</span>
+                                </p>
+                                
+                                {% if record.reason_details %}
+                                <p class="mb-2"><strong>Details:</strong> {{ record.reason_details }}</p>
+                                {% endif %}
+                                
+                                <div class="row mt-3">
+                                    {% if record.hostel_checked_out %}
+                                    <div class="col-md-6">
+                                        <i class="fas fa-check-circle text-success"></i> Checked out from hostel
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if record.expected_return_date %}
+                                    <div class="col-md-6">
+                                        <strong>Expected Return:</strong> {{ record.expected_return_date.strftime('%Y-%m-%d') }}
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if record.final_balance_at_withdrawal is not none %}
+                                    <div class="col-md-6">
+                                        <strong>Balance at time:</strong> 
+                                        <span class="{{ 'text-danger' if record.final_balance_at_withdrawal > 0 else 'text-success' }}">
+                                            TZS {{ "{:,.2f}".format(record.final_balance_at_withdrawal) }}
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if record.changed_by %}
+                                <p class="text-muted mt-3 mb-0">
+                                    <small><i class="fas fa-user"></i> Changed by: {{ record.changed_by.username }}</small>
+                                </p>
+                                {% endif %}
+                                
+                                {% if record.notes %}
+                                <div class="alert alert-secondary mt-2 mb-0">
+                                    <strong>Notes:</strong> {{ record.notes }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-history fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted">No Status History</h5>
+                <p class="text-muted">This student has no recorded status changes.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

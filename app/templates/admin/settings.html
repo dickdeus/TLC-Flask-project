@@ -1,0 +1,65 @@
+<!-- ============================================ -->
+<!-- 15. admin/settings.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Settings - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>System Settings</h2>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Dashboard
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="list-group">
+                <a href="{{ url_for('admin.profile') }}" class="list-group-item list-group-item-action">
+                    <i class="fas fa-user"></i> My Profile
+                </a>
+                <a href="#" class="list-group-item list-group-item-action">
+                    <i class="fas fa-cog"></i> System Configuration
+                </a>
+                <a href="#" class="list-group-item list-group-item-action">
+                    <i class="fas fa-bell"></i> Notifications
+                </a>
+                <a href="#" class="list-group-item list-group-item-action">
+                    <i class="fas fa-shield-alt"></i> Security
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">Admin Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if admin_info %}
+                    <p><strong>Name:</strong> {{ admin_info.full_name }}</p>
+                    <p><strong>Email:</strong> {{ current_user.email }}</p>
+                    <p><strong>Office:</strong> {{ admin_info.office or 'Not Set' }}</p>
+                    <p><strong>Role:</strong> <span class="badge bg-primary">{{ current_user.role|title }}</span></p>
+                    {% else %}
+                    <p class="text-muted">No admin information available.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow-sm mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">System Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>System Version:</strong> 1.0.0</p>
+                    <p><strong>Last Updated:</strong> 2025-01-15</p>
+                    <p><strong>Database:</strong> PostgreSQL</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

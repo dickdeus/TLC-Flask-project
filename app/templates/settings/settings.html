@@ -1,0 +1,1088 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-2">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-cog text-primary"></i> System Settings
+                    </h2>
+                    <p class="text-muted mb-0">Manage system configuration and reference data</p>
+                </div>
+                <a href="{{ url_for('super_admin.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Cards Grid -->
+    <div class="row g-4">
+        <!-- Relationship Types Card -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-users-cog me-2"></i>Relationship Types
+                        </h5>
+                        <span class="badge bg-white text-primary">{{ relationships|length }} Types</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define relationship types for emergency contacts (e.g., Parent, Guardian, Sibling)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_relationship') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control"
+                                placeholder="e.g., Parent, Guardian, Sibling..." required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for r in relationships[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-user-friends text-muted me-2"></i>
+                                <span>{{ r.name }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteRelModal{{ r.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteRelModal{{ r.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ r.name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_relationship', id=r.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-inbox fa-2x mb-2"></i>
+                            <p class="mb-0 small">No relationship types added yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if relationships|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.relationship_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ relationships|length }} Types
+                        </a>
+                    </div>
+                    {% elif relationships|length > 0 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.relationship_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i> Manage Relationships
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Accounts Card -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-credit-card me-2"></i>Payment Accounts
+                        </h5>
+                        <span class="badge bg-white text-danger">{{ accounts|length }} Accounts</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Configure bank accounts and mobile money accounts for receiving payments
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_payment_account') }}" method="POST" class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <input type="text" name="account_name" class="form-control form-control-sm"
+                                    placeholder="Account Name" required>
+                            </div>
+                            <div class="col-6">
+                                <input type="text" name="account_number" class="form-control form-control-sm"
+                                    placeholder="Account Number" required>
+                            </div>
+                            <div class="col-6">
+                                <input type="text" name="provider" class="form-control form-control-sm"
+                                    placeholder="Bank/Provider" required>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-primary btn-sm w-100" type="submit">
+                                    <i class="fas fa-plus"></i> Add Account
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 2) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for acc in accounts[:2] %}
+                        <div class="list-group-item px-0 py-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <i class="fas fa-university text-muted me-2"></i>
+                                        <strong class="small">{{ acc.account_name }}</strong>
+                                    </div>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-sort-numeric-up"></i> {{ acc.account_number }}
+                                    </small>
+                                    <small class="text-muted">
+                                        <i class="fas fa-building"></i> {{ acc.provider }}
+                                    </small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                    data-bs-target="#deleteAccModal{{ acc.id }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+
+                                <!-- Delete Modal -->
+                                <div class="modal fade" id="deleteAccModal{{ acc.id }}" tabindex="-1">
+                                    <div class="modal-dialog modal-sm">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h6 class="modal-title">Confirm Delete</h6>
+                                                <button type="button" class="btn-close btn-close-white"
+                                                    data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                Delete account <strong>{{ acc.account_name }}</strong>?
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-sm btn-secondary"
+                                                    data-bs-dismiss="modal">Cancel</button>
+                                                <a href="{{ url_for('super_admin.delete_payment_account', id=acc.id) }}"
+                                                    class="btn btn-sm btn-danger">Delete</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-wallet fa-2x mb-2"></i>
+                            <p class="mb-0 small">No payment accounts configured</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if accounts|length > 2 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.payment_accounts') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ accounts|length }} Accounts
+                        </a>
+                    </div>
+                    {% elif accounts|length > 0 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.payment_accounts') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i> Manage Accounts
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Accommodation Types Card -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-bed me-2"></i>Accommodation Types
+                        </h5>
+                        <span class="badge bg-white text-info">{{ accommodations|length }} Types</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define types of accommodation available (e.g., Single Room, Shared Room)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_accommodation') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control"
+                                placeholder="e.g., Single Room, Shared Room..." required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for a in accommodations[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-home text-muted me-2"></i>
+                                <span>{{ a.status_name }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteAccomModal{{ a.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteAccomModal{{ a.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ a.status_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_accommodation', id=a.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-hotel fa-2x mb-2"></i>
+                            <p class="mb-0 small">No accommodation types defined</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if accommodations|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.accommodation_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ accommodations|length }} Types
+                        </a>
+                    </div>
+                    {% elif accommodations|length > 0 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.accommodation_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i> Manage Accommodations
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Status Card -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-check me-2"></i>Student Status
+                        </h5>
+                        <span class="badge bg-white text-success">{{ statuses|length }} Status</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define student enrollment statuses (e.g., Active, Graduated, Suspended)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_student_status') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control"
+                                placeholder="e.g., Active, Graduated, Suspended..." required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for s in statuses[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-tag text-muted me-2"></i>
+                                <span>{{ s.status_name }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteStatusModal{{ s.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteStatusModal{{ s.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete status <strong>{{ s.status_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_student_status', id=s.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                            <p class="mb-0 small">No student statuses created</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if statuses|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.student_status_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ statuses|length }} Statuses
+                        </a>
+                    </div>
+                    {% elif statuses|length > 0 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.student_status_settings') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i> Manage Statuses
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Registration Amount Card (MOVED INSIDE GRID) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i> Registration Amount
+                        </h5>
+                        <span class="badge bg-white text-warning">{{ all_amounts|length if all_amounts else 0 }}
+                            Amounts</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Add and manage registration amounts
+                    </p>
+
+                    <!-- Add Amount Form -->
+                    <form action="{{ url_for('super_admin.add_amount') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="number" step="0.01" class="form-control" name="amount"
+                                placeholder="Enter amount in TZS" required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List of Existing Amounts (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% if all_amounts %}
+                        {% for a in all_amounts[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-money-bill text-muted me-2"></i>
+                                <span>{{ a.amount }} TZS</span>
+                            </div>
+                            <small class="text-muted">ID: {{ a.id }}</small>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-coins fa-2x mb-2"></i>
+                            <p class="mb-0 small">No amounts added yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if all_amounts and all_amounts|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.add_amount') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ all_amounts|length }} Amounts
+                        </a>
+                    </div>
+                    {% elif all_amounts and all_amounts|length > 0 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.add_amount') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i> Manage Amounts
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <!-- End Registration other fee -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Other Fee Catalog</h5>
+                        <a href="{{ url_for('super_admin.fee_item_create') }}"
+                            class="btn btn-sm btn-light text-primary">
+                            <i class="fas fa-plus"></i> Add New
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Amount</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fee in other_fees %}
+                                <tr>
+                                    <td><strong>{{ fee.name }}</strong></td>
+                                    <td>{{ "{:,.2f}".format(fee.amount) }} TZS</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('super_admin.delete_fee_item', id=fee.id) }}"
+                                            class="text-danger" onclick="return confirm('Remove this fee?')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted small py-3">No fees registered yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ADD THESE 4 CARDS TO YOUR SETTINGS TEMPLATE -->
+        <!-- Place them in the row with class "row g-4" after the existing cards -->
+
+        <!-- 1. EDUCATION LEVELS CARD -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-graduation-cap me-2"></i>Education Levels
+                        </h5>
+                        <span class="badge bg-white text-warning">{{ education_levels|length }} Levels</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define education levels (e.g., Certificate, Diploma, Degree)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_education_level') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control"
+                                placeholder="e.g., Certificate, Diploma, Degree..." required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for level in education_levels[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-book text-muted me-2"></i>
+                                <span>{{ level.level_name }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteEduModal{{ level.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteEduModal{{ level.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ level.level_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_education_level', id=level.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-book-open fa-2x mb-2"></i>
+                            <p class="mb-0 small">No education levels added yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if education_levels|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.education_levels') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ education_levels|length }} Levels
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. YEARS OF STUDY CARD -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-layer-group me-2"></i>Years of Study
+                        </h5>
+                        <span class="badge bg-white text-primary">{{ years|length }} Years</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define academic years (e.g., Year 1, Year 2, Year 3)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_year_of_study') }}" method="POST" class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-8">
+                                <input type="text" name="name" class="form-control form-control-sm"
+                                    placeholder="e.g., Year 1" required>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" name="number" class="form-control form-control-sm"
+                                    placeholder="1" min="1" max="10" required>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-primary btn-sm w-100" type="submit">
+                                    <i class="fas fa-plus"></i> Add Year
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for year in years[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-calendar-alt text-muted me-2"></i>
+                                <span>{{ year.year_name }}</span>
+                                <small class="text-muted">({{ year.year_number }})</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteYearModal{{ year.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteYearModal{{ year.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ year.year_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_year_of_study', id=year.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-list-ol fa-2x mb-2"></i>
+                            <p class="mb-0 small">No years of study added yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if years|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.years_of_study') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ years|length }} Years
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. PAYMENT METHODS CARD -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-money-check-alt me-2"></i>Payment Methods
+                        </h5>
+                        <span class="badge bg-white text-success">{{ payment_methods|length }} Methods</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define payment methods (e.g., Cash, Bank Transfer, Mobile Money)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_payment_method') }}" method="POST" class="mb-3">
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control"
+                                placeholder="e.g., Cash, Mobile Money..." required>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for method in payment_methods[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-wallet text-muted me-2"></i>
+                                <span>{{ method.method_name }}</span>
+                                {% if not method.is_active %}
+                                    <span class="badge bg-secondary ms-2">Inactive</span>
+                                {% endif %}
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('super_admin.toggle_payment_method', id=method.id) }}"
+                                    class="btn btn-outline-secondary" title="Toggle Active/Inactive">
+                                    <i class="fas fa-{% if method.is_active %}eye-slash{% else %}eye{% endif %}"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal"
+                                    data-bs-target="#deleteMethodModal{{ method.id }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteMethodModal{{ method.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ method.method_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_payment_method', id=method.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-credit-card fa-2x mb-2"></i>
+                            <p class="mb-0 small">No payment methods added yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if payment_methods|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.payment_methods') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ payment_methods|length }} Methods
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. SEMESTERS CARD -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-0 settings-card">
+                <div class="card-header bg-gradient text-white"
+                    style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-week me-2"></i>Semesters
+                        </h5>
+                        <span class="badge bg-white text-danger">{{ semesters|length }} Semesters</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Define academic semesters (e.g., Semester 1, Semester 2)
+                    </p>
+
+                    <!-- Add Form -->
+                    <form action="{{ url_for('super_admin.add_semester') }}" method="POST" class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-8">
+                                <input type="text" name="name" class="form-control form-control-sm"
+                                    placeholder="e.g., Semester 1" required>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" name="number" class="form-control form-control-sm"
+                                    placeholder="1" min="1" max="5" required>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-primary btn-sm w-100" type="submit">
+                                    <i class="fas fa-plus"></i> Add Semester
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- List Preview (Show first 3) -->
+                    <div class="list-group list-group-flush mb-3">
+                        {% for sem in semesters[:3] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <i class="fas fa-calendar text-muted me-2"></i>
+                                <span>{{ sem.semester_name }}</span>
+                                <small class="text-muted">({{ sem.semester_number }})</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteSemModal{{ sem.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteSemModal{{ sem.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h6 class="modal-title">Confirm Delete</h6>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Delete <strong>{{ sem.semester_name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{{ url_for('super_admin.delete_semester', id=sem.id) }}"
+                                                class="btn btn-sm btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                            <p class="mb-0 small">No semesters added yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- View All Link -->
+                    {% if semesters|length > 3 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.semesters') }}"
+                            class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i> View All {{ semesters|length }} Semesters
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <!-- Departments Card -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100 border-0 settings-card">
+            <div class="card-header bg-gradient text-white"
+                style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-building me-2"></i>Departments
+                    </h5>
+                    <span class="badge bg-white text-success">
+                        {{ departments|length }} Departments
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Manage academic and administrative departments
+                </p>
+
+                <!-- Add Department Form -->
+                <form action="{{ url_for('super_admin.add_department') }}" method="POST" class="mb-3">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="text" name="name" class="form-control form-control-sm"
+                                placeholder="Department Name" required>
+                        </div>
+                        <div class="col-6">
+                            <input type="text" name="code" class="form-control form-control-sm"
+                                placeholder="Code (e.g ICT)" required>
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary btn-sm w-100">
+                                <i class="fas fa-plus"></i> Add Department
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Department Preview (first 3) -->
+                <div class="list-group list-group-flush mb-3">
+                    {% for d in departments[:3] %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <i class="fas fa-university text-muted me-2"></i>
+                            <strong>{{ d.name }}</strong>
+                            <small class="text-muted">({{ d.code }})</small>
+                        </div>
+
+                        <a href="{{ url_for('super_admin.delete_department', id=d.department_id) }}"
+                            class="btn btn-sm btn-outline-danger"
+                            onclick="return confirm('Delete this department?')">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-3 text-muted">
+                        <i class="fas fa-building fa-2x mb-2"></i>
+                        <p class="mb-0 small">No departments added yet</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Manage Link -->
+                {% if departments|length > 3 %}
+                <div class="text-center">
+                    <a href="{{ url_for('super_admin.departments') }}"
+                        class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-1"></i> View All Departments
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- Quick Stats Row -->
+    <div class="row g-4 mt-2">
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm text-center stat-card">
+                <div class="card-body">
+                    <i class="fas fa-users-cog fa-2x text-primary mb-2"></i>
+                    <h3 class="mb-0">{{ relationships|length }}</h3>
+                    <small class="text-muted">Relationship Types</small>
+                    <div class="mt-2">
+                        <a href="{{ url_for('super_admin.relationship_settings') }}"
+                            class="btn btn-sm btn-outline-primary">
+                            Manage <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm text-center stat-card">
+                <div class="card-body">
+                    <i class="fas fa-credit-card fa-2x text-danger mb-2"></i>
+                    <h3 class="mb-0">{{ accounts|length }}</h3>
+                    <small class="text-muted">Payment Accounts</small>
+                    <div class="mt-2">
+                        <a href="{{ url_for('super_admin.payment_accounts') }}" class="btn btn-sm btn-outline-danger">
+                            Manage <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm text-center stat-card">
+                <div class="card-body">
+                    <i class="fas fa-bed fa-2x text-info mb-2"></i>
+                    <h3 class="mb-0">{{ accommodations|length }}</h3>
+                    <small class="text-muted">Accommodation Types</small>
+                    <div class="mt-2">
+                        <a href="{{ url_for('super_admin.accommodation_settings') }}"
+                            class="btn btn-sm btn-outline-info">
+                            Manage <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm text-center stat-card">
+                <div class="card-body">
+                    <i class="fas fa-user-check fa-2x text-success mb-2"></i>
+                    <h3 class="mb-0">{{ statuses|length }}</h3>
+                    <small class="text-muted">Student Statuses</small>
+                    <div class="mt-2">
+                        <a href="{{ url_for('super_admin.student_status_settings') }}"
+                            class="btn btn-sm btn-outline-success">
+                            Manage <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-gradient {
+        background-size: 200% 200%;
+        animation: gradient 15s ease infinite;
+    }
+
+    @keyframes gradient {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .settings-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .settings-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .stat-card {
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .list-group-item {
+        border-left: none;
+        border-right: none;
+        transition: all 0.3s ease;
+    }
+
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}

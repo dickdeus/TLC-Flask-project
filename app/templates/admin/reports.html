@@ -1,0 +1,125 @@
+<!-- ============================================ -->
+<!-- 14. admin/reports.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Reports - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Reports & Analytics</h2>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Dashboard
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                    <h3>{{ total_students }}</h3>
+                    <p class="text-muted">Total Students</p>
+                    <small class="text-success">{{ active_students }} Active</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-day fa-3x text-success mb-3"></i>
+                    <h3>{{ monthly_revenue }}</h3>
+                    <p class="text-muted">This Month Revenue</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-alt fa-3x text-info mb-3"></i>
+                    <h3>{{ yearly_revenue }}</h3>
+                    <p class="text-muted">Yearly Revenue</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                    <h3>{{ outstanding_balance }}</h3>
+                    <p class="text-muted">Outstanding Balance</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Program Enrollment Statistics -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Program Enrollment Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Program Name</th>
+                            <th class="text-center">Number of Students</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for program, count in program_stats %}
+                        <tr>
+                            <td>{{ program }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ count }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Reports -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-file-alt"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{{ url_for('admin.students') }}" class="btn btn-outline-primary btn-block mb-2 w-100">
+                        <i class="fas fa-users"></i> View All Students
+                    </a>
+                    <a href="{{ url_for('payment.payment_list') }}" class="btn btn-outline-success btn-block mb-2 w-100">
+                        <i class="fas fa-money-bill-wave"></i> View All Payments
+                    </a>
+                    <a href="{{ url_for('payment.invoice_list') }}" class="btn btn-outline-warning btn-block mb-2 w-100">
+                        <i class="fas fa-file-invoice"></i> View All Invoices
+                    </a>
+                    <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-outline-info btn-block w-100">
+                        <i class="fas fa-book-open"></i> View All Enrollments
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> System Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Report Generated:</strong> {{ datetime.now().strftime('%Y-%m-%d') }}</p>
+                    <p><strong>Academic Year:</strong> 2024/2025</p>
+                    <p><strong>System Status:</strong> <span class="badge bg-success">Active</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

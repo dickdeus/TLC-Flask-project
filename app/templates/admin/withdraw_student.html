@@ -1,0 +1,113 @@
+<!-- ======================================== -->
+<!-- withdraw_student.html -->
+<!-- Form to withdraw a student -->
+<!-- ======================================== -->
+
+{% extends "base.html" %}
+
+{% block title %}Withdraw Student{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2><i class="fas fa-user-times"></i> Withdraw Student</h2>
+        <p class="text-muted">{{ student.full_name }} ({{ student.student_id }})</p>
+    </div>
+
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Warning:</strong> Withdrawing a student will:
+        <ul class="mb-0 mt-2">
+            <li>Stop all future fee calculations (academic & hostel)</li>
+            <li>Optionally check them out from hostel</li>
+            <li>Deactivate their user account</li>
+            <li>Keep all existing invoices and payments as records</li>
+        </ul>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">Withdrawal Form</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Reason Category <span class="text-danger">*</span></label>
+                            <select name="reason_category" class="form-select" required>
+                                <option value="">Select Reason</option>
+                                <option value="dropped_out">Dropped Out</option>
+                                <option value="financial">Financial Issues</option>
+                                <option value="medical">Medical Reasons</option>
+                                <option value="transfer">Transferred to Another Institution</option>
+                                <option value="completed">Program Completed</option>
+                                <option value="academic">Academic Performance</option>
+                                <option value="disciplinary">Disciplinary Action</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Details <span class="text-danger">*</span></label>
+                            <textarea name="reason_details" class="form-control" rows="4" 
+                                      placeholder="Please provide detailed information about the withdrawal..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Effective Date</label>
+                            <input type="date" name="effective_date" class="form-control" 
+                                   value="{{ today }}">
+                        </div>
+
+                        {% if has_active_room %}
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="checkout_hostel" 
+                                       id="checkoutHostel" checked>
+                                <label class="form-check-label" for="checkoutHostel">
+                                    Check out from hostel room
+                                </label>
+                            </div>
+                            <small class="text-muted">Student is currently assigned to a hostel room</small>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+                               class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-user-times"></i> Withdraw Student
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">Current Financial Status</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">Academic Balance:</small>
+                        <h5 class="text-danger">TZS {{ "{:,.2f}".format(summary.academic.balance) }}</h5>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted">Hostel Balance:</small>
+                        <h5 class="text-danger">TZS {{ "{:,.2f}".format(summary.hostel.balance) }}</h5>
+                    </div>
+                    <div>
+                        <small class="text-muted">Total Outstanding:</small>
+                        <h4 class="text-danger">TZS {{ "{:,.2f}".format(summary.overall.balance) }}</h4>
+                    </div>
+                    <hr>
+                    <small class="text-muted">This balance will be preserved in the records</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

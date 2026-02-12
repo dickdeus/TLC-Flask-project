@@ -1,0 +1,82 @@
+<!-- templates/expenses/reject.html -->
+{% extends "base.html" %}
+{% block title %}Reject Expense - {{ expense.expense_number }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-x-circle me-2"></i>Reject Expense
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Expense Summary -->
+                    <div class="alert alert-light border">
+                        <h5 class="alert-heading">Expense Details</h5>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Expense #:</strong> {{ expense.expense_number }}</p>
+                                <p class="mb-1"><strong>Date:</strong> {{ expense.expense_date.strftime('%B %d, %Y') }}</p>
+                                <p class="mb-1"><strong>Category:</strong> {{ expense.category.category_name }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Amount:</strong> TZS {{ "{:,.2f}".format(expense.amount) }}</p>
+                                <p class="mb-1"><strong>Paid To:</strong> {{ expense.paid_to or '—' }}</p>
+                                <p class="mb-1"><strong>Recorded By:</strong> {{ expense.recorded_by.full_name if expense.recorded_by else '—' }}</p>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <p class="mb-0"><strong>Description:</strong> {{ expense.description }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rejection Form -->
+                    <form method="POST" action="{{ url_for('expenses.reject_expense', id=expense.id) }}">
+                        <div class="mb-4">
+                            <label for="rejection_reason" class="form-label">
+                                <strong>Reason for Rejection <span class="text-danger">*</span></strong>
+                            </label>
+                            <textarea 
+                                class="form-control" 
+                                id="rejection_reason" 
+                                name="rejection_reason" 
+                                rows="5" 
+                                required
+                                placeholder="Please provide a detailed reason for rejecting this expense. This will be visible to the person who recorded the expense."
+                            ></textarea>
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Be specific and constructive. The user will see this reason.
+                            </small>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Warning:</strong> This action will mark the expense as rejected. 
+                            The person who recorded this expense will be able to see your rejection reason.
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('expenses.view_expense', id=expense.id) }}" 
+                               class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" 
+                                    class="btn btn-danger"
+                                    onclick="return confirm('Are you sure you want to reject this expense?')">
+                                <i class="bi bi-x-circle me-1"></i>Reject Expense
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,139 @@
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/room_occupants.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}Room {{ room.room_number }} - Occupants{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-door-open"></i> Room {{ room.room_number }}
+            </h2>
+            <p class="text-muted mb-0">{{ room.hostel.hostel_name }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.edit_room', room_id=room.room_id) }}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Edit Room
+            </a>
+            <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=room.hostel_id) }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Room Info Card -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-door-open fa-2x mb-2"></i>
+                    <h5 class="mb-0">{{ room.room_type or 'Standard' }}</h5>
+                    <small>Room Type</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-layer-group fa-2x mb-2"></i>
+                    <h5 class="mb-0">{{ room.floor or 'N/A' }}</h5>
+                    <small>Floor</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x mb-2"></i>
+                    <h5 class="mb-0">{{ room.capacity }}</h5>
+                    <small>Capacity</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-check fa-2x mb-2"></i>
+                    <h5 class="mb-0">{{ room.occupants }}</h5>
+                    <small>Current Occupants</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Occupants List -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-users"></i> Current Occupants</h5>
+        </div>
+        <div class="card-body">
+            {% if occupants %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Student Name</th>
+                            <th>Registration Number</th>
+                            <th>Program</th>
+                            <th>Check-in Date</th>
+                            <th>Duration</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in occupants %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ assignment.student.full_name }}</strong>
+                            </td>
+                            <td>{{ assignment.student.reg_number }}</td>
+                            <td>
+                                {% if assignment.student.program %}
+                                    <span class="badge bg-info">{{ assignment.student.program.program_name }}</span>
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ assignment.check_in_date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <td>{{ assignment.days_stayed }} day{{ 's' if assignment.days_stayed != 1 else '' }}</td>
+                                {{ days }} day{{ 's' if days != 1 else '' }}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('super_admin.student_detail', student_id=assignment.student.student_id) }}" 
+                                   class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                                <form method="POST" 
+                                      action="{{ url_for('super_admin.checkout_room', assignment_id=assignment.id) }}" 
+                                      style="display: inline;">
+                                    <button type="submit" 
+                                            class="btn btn-sm btn-warning"
+                                            onclick="return confirm('Check out {{ assignment.student.full_name }}?')">
+                                        <i class="fas fa-sign-out-alt"></i> Check Out
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-user-slash fa-5x mb-3"></i>
+                <h5>No Occupants</h5>
+                <p>This room is currently empty</p>
+                <a href="{{ url_for('super_admin.assign_room') }}" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Assign Student
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

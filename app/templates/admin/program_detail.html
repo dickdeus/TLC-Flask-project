@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}{{ program.program_name }} - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.programs') }}">Programs</a></li>
+                    <li class="breadcrumb-item active">{{ program.program_name }}</li>
+                </ol>
+            </nav>
+            <h2 class="mb-0">{{ program.program_name }}</h2>
+            <p class="text-muted">{{ program.department or 'No Department' }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('program.manage_program_subjects', id=program.id) }}" 
+            class="btn btn-info me-2">
+                <i class="fas fa-book"></i> Manage Subjects
+            </a>
+            <a href="{{ url_for('program.edit_program', id=program.id) }}" 
+            class="btn btn-warning me-2">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                <i class="fas fa-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+
+    <!-- Program Information Card -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Program Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Program Name</label>
+                            <p class="fw-bold">{{ program.program_name }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Department</label>
+                            <p class="fw-bold">{{ program.department or 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Duration</label>
+                            <p class="fw-bold">
+                                {% if program.duration_years %}
+                                    {{ program.duration_years }} year(s)
+                                    {% if program.duration_months %}
+                                        {{ program.duration_months }} month(s)
+                                    {% endif %}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Total Subjects</label>
+                            <p class="fw-bold">{{ total_subjects }}</p>
+                        </div>
+                        {% if program.description %}
+                        <div class="col-12">
+                            <label class="text-muted small">Description</label>
+                            <p>{{ program.description }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3 bg-primary text-white">
+                <div class="card-body text-center">
+                    <h1 class="display-4 mb-0">{{ students|length }}</h1>
+                    <p class="mb-0">Total Students</p>
+                </div>
+            </div>
+            <div class="card shadow-sm bg-success text-white">
+                <div class="card-body text-center">
+                    <h1 class="display-4 mb-0">{{ total_subjects }}</h1>
+                    <p class="mb-0">Total Subjects</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subjects by Year -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-book"></i> Program Subjects</h5>
+                </div>
+                <div class="card-body">
+                    {% if subjects_by_year %}
+                        {% for year_sem, subjects in subjects_by_year.items() %}
+                        <div class="mb-4">
+                            <h5 class="border-bottom pb-2">{{ year_sem }}</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Subject Code</th>
+                                            <th>Subject Name</th>
+                                            <th>Credits</th>
+                                            <th>Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ps in subjects %}
+                                        <tr>
+                                            <td><code>{{ ps.subject.subject_code }}</code></td>
+                                            <td>{{ ps.subject.subject_name }}</td>
+                                            <td>{{ ps.subject.credits or 'N/A' }}</td>
+                                            <td>
+                                                {% if ps.is_core %}
+                                                    <span class="badge bg-primary">Core</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">Elective</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No subjects assigned to this program yet.</p>
+                        <a href="{{ url_for('program.manage_program_subjects', id=program.id) }}" 
+                        class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Subjects
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enrolled Students -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Enrolled Students</h5>
+                </div>
+                <div class="card-body">
+                    {% if students %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Year</th>
+                                    <th>Enrollment Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                <tr>
+                                    <td><code>{{ student.student_id }}</code></td>
+                                    <td>{{ student.user.full_name if student.user else 'N/A' }}</td>
+                                    <td>{{ student.user.email if student.user else 'N/A' }}</td>
+                                    <td>Year {{ student.current_year or 'N/A' }}</td>
+                                    <td>{{ student.enrollment_date.strftime('%Y-%m-%d') if student.enrollment_date else 'N/A' }}</td>
+                                    <td>
+                                        <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+                                        class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-user-graduate fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No students enrolled in this program yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the program <strong>{{ program.program_name }}</strong>?</p>
+                {% if students %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This program has {{ students|length }} enrolled student(s). 
+                    You cannot delete it until all students are removed or transferred.
+                </div>
+                {% else %}
+                <p class="text-danger">This action cannot be undone!</p>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                {% if not students %}
+                <form method="POST" action="{{ url_for('program.delete_program', id=program.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Program</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

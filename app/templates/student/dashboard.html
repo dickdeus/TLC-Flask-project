@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-gradient-primary text-white">
+                <div class="card-body py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1 text-white">Welcome back, {{ student.full_name }}!</h2>
+                            <p class="mb-0 text-white-50">
+                                <i class="fas fa-id-card me-2"></i>Student ID: {{ student.student_id }}
+                                {% if student.program %}
+                                <span class="mx-2">|</span>
+                                <i class="fas fa-graduation-cap me-2"></i>{{ student.program.program_name }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="avatar-large-dashboard">
+                            {{ student.full_name[0].upper() }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 card-hover">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Enrolled subjects</p>
+                            <h3 class="mb-0 fw-bold">{{ total_courses }}</h3>
+                            <small class="text-success">
+                                <i class="fas fa-check-circle me-1"></i>Active
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="{{ url_for('student.courses') }}" class="btn btn-sm btn-outline-primary w-100">
+                        View subjects <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 card-hover">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Average Score</p>
+                            <h3 class="mb-0 fw-bold">
+                                {% if average_score > 0 %}
+                                    {{ "%.1f"|format(average_score) }}%
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </h3>
+                            <small class="{% if average_score >= 70 %}text-success{% elif average_score >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                <i class="fas fa-chart-line me-1"></i>
+                                {% if average_score >= 70 %}Excellent
+                                {% elif average_score >= 50 %}Good
+                                {% else %}Need Improvement{% endif %}
+                            </small>
+                        </div>
+                        <div class="stat-icon {% if average_score >= 70 %}bg-success{% elif average_score >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="{{ url_for('student.results') }}" class="btn btn-sm btn-outline-success w-100">
+                        View Results <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 card-hover">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Financial Balance</p>
+                            <h3 class="mb-0 fw-bold">
+                                {% if financial_summary %}
+                                    {{ "{:,.0f}".format(financial_summary.overall.balance) }} TZS
+                                {% else %}
+                                    0 TZS
+                                {% endif %}
+                            </h3>
+                            <small class="{% if financial_summary and financial_summary.overall.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                <i class="fas fa-circle me-1"></i>
+                                {% if financial_summary and financial_summary.overall.balance > 0 %}Pending{% else %}Clear{% endif %}
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-info">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="{{ url_for('student.payments') }}" class="btn btn-sm btn-outline-info w-100">
+                        View Payments <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 card-hover">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 small">Accommodation</p>
+                            <h3 class="mb-0 fw-bold">
+                                {% if current_room %}
+                                    {{ current_room.room.hostel.hostel_name }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </h3>
+                            <small class="{% if current_room %}text-success{% else %}text-muted{% endif %}">
+                                <i class="fas fa-bed me-1"></i>
+                                {% if current_room %}Room {{ current_room.room.room_number }}{% else %}Not Assigned{% endif %}
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-home"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="{{ url_for('student.accommodation') }}" class="btn btn-sm btn-outline-warning w-100">
+                        View Details <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Results -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-poll text-primary me-2"></i>Recent Results
+                        </h5>
+                        <a href="{{ url_for('student.results') }}" class="text-primary text-decoration-none small">
+                            View All <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if recent_results %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in recent_results[:5] %}
+                                    <tr>
+                                        <td>
+                                            <small class="fw-bold">{{ result.subject.subject_name }}</small>
+                                        </td>
+                                        <td>{{ result.score }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if result.grade == 'A' %}bg-success
+                                                {% elif result.grade == 'B' %}bg-info
+                                                {% elif result.grade == 'C' %}bg-primary
+                                                {% elif result.grade == 'D' %}bg-warning
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ result.grade }}
+                                            </span>
+                                        </td>
+                                        <td><small>{{ result.exam_date.strftime('%d %b') if result.exam_date else 'N/A' }}</small></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No results available yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Courses -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-book text-success me-2"></i>Current subjects
+                        </h5>
+                        <a href="{{ url_for('student.courses') }}" class="text-success text-decoration-none small">
+                            View All <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if enrollments %}
+                        <div class="list-group list-group-flush">
+                            {% for enrollment in enrollments[:5] %}
+                            <div class="list-group-item px-0 border-0 border-bottom py-3">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">{{ enrollment.subject.subject_name }}</h6>
+                                        <p class="text-muted mb-0 small">
+                                            <i class="fas fa-code me-1"></i>{{ enrollment.subject.subject_code }}
+                                            {% if enrollment.subject.credits %}
+                                            <span class="mx-2">•</span>
+                                            <i class="fas fa-star me-1"></i>{{ enrollment.subject.credits }} Credits
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <span class="badge bg-success">{{ enrollment.status|title }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No courses enrolled yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Overview & Quick Actions -->
+    <div class="row g-4 mt-2">
+        <!-- Financial Summary -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-wallet text-info me-2"></i>Financial Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if financial_summary %}
+                        <div class="row g-3">
+                            <!-- Academic Fees -->
+                            <div class="col-md-4">
+                                <div class="border rounded p-3">
+                                    <p class="text-muted mb-2 small">Academic Fees</p>
+                                    <h4 class="mb-1">{{ "{:,.0f}".format(financial_summary.academic.total) }} TZS</h4>
+                                    <div class="progress mb-2" style="height: 6px;">
+                                        {% set academic_percent = (financial_summary.academic.paid / financial_summary.academic.total * 100) if financial_summary.academic.total > 0 else 0 %}
+                                        <div class="progress-bar bg-success" style="width: {{ academic_percent }}%"></div>
+                                    </div>
+                                    <small class="text-muted">
+                                        Paid: {{ "{:,.0f}".format(financial_summary.academic.paid) }} TZS
+                                    </small>
+                                    <br>
+                                    <small class="{% if financial_summary.academic.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        Balance: {{ "{:,.0f}".format(financial_summary.academic.balance) }} TZS
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Hostel Fees -->
+                            <div class="col-md-4">
+                                <div class="border rounded p-3">
+                                    <p class="text-muted mb-2 small">Hostel Fees</p>
+                                    <h4 class="mb-1">{{ "{:,.0f}".format(financial_summary.hostel.total) }} TZS</h4>
+                                    <div class="progress mb-2" style="height: 6px;">
+                                        {% set hostel_percent = (financial_summary.hostel.paid / financial_summary.hostel.total * 100) if financial_summary.hostel.total > 0 else 0 %}
+                                        <div class="progress-bar bg-warning" style="width: {{ hostel_percent }}%"></div>
+                                    </div>
+                                    <small class="text-muted">
+                                        Paid: {{ "{:,.0f}".format(financial_summary.hostel.paid) }} TZS
+                                    </small>
+                                    <br>
+                                    <small class="{% if financial_summary.hostel.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        Balance: {{ "{:,.0f}".format(financial_summary.hostel.balance) }} TZS
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Total -->
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 bg-primary bg-opacity-10">
+                                    <p class="text-muted mb-2 small">Total Amount</p>
+                                    <h4 class="mb-1">{{ "{:,.0f}".format(financial_summary.overall.total) }} TZS</h4>
+                                    <div class="progress mb-2" style="height: 6px;">
+                                        {% set total_percent = (financial_summary.overall.paid / financial_summary.overall.total * 100) if financial_summary.overall.total > 0 else 0 %}
+                                        <div class="progress-bar bg-primary" style="width: {{ total_percent }}%"></div>
+                                    </div>
+                                    <small class="text-muted">
+                                        Paid: {{ "{:,.0f}".format(financial_summary.overall.paid) }} TZS
+                                    </small>
+                                    <br>
+                                    <small class="fw-bold {% if financial_summary.overall.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        Balance: {{ "{:,.0f}".format(financial_summary.overall.balance) }} TZS
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Payments -->
+                        {% if recent_payments %}
+                        <div class="mt-4">
+                            <h6 class="mb-3">Recent Payments</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Payment #</th>
+                                            <th>Amount</th>
+                                            <th>Method</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for payment in recent_payments[:3] %}
+                                        <tr>
+                                            <td><small class="fw-bold">{{ payment.payment_number }}</small></td>
+                                            <td><small>{{ "{:,.0f}".format(payment.amount) }} TZS</small></td>
+                                            <td><small>{{ payment.payment_method }}</small></td>
+                                            <td><small>{{ payment.payment_date.strftime('%d %b %Y') }}</small></td>
+                                            <td>
+                                                <span class="badge badge-sm 
+                                                    {% if payment.status == 'completed' %}bg-success
+                                                    {% elif payment.status == 'pending' %}bg-warning
+                                                    {% else %}bg-danger{% endif %}">
+                                                    {{ payment.status|title }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted text-center py-3">No financial data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt text-warning me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('student.courses') }}" class="btn btn-outline-primary text-start">
+                            <i class="fas fa-book-reader me-2"></i>View My Courses
+                        </a>
+                        <a href="{{ url_for('student.results') }}" class="btn btn-outline-success text-start">
+                            <i class="fas fa-chart-bar me-2"></i>Check Results
+                        </a>
+                        <a href="{{ url_for('student.payments') }}" class="btn btn-outline-info text-start">
+                            <i class="fas fa-file-invoice-dollar me-2"></i>View Invoices
+                        </a>
+                        <a href="{{ url_for('student.timetable') }}" class="btn btn-outline-warning text-start">
+                            <i class="fas fa-calendar-alt me-2"></i>Class Timetable
+                        </a>
+                        <a href="{{ url_for('student.accommodation') }}" class="btn btn-outline-secondary text-start">
+                            <i class="fas fa-bed me-2"></i>Accommodation
+                        </a>
+                        <a href="{{ url_for('student.profile') }}" class="btn btn-outline-dark text-start">
+                            <i class="fas fa-user-cog me-2"></i>My Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Academic Progress -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="mb-0">
+                        <i class="fas fa-graduation-cap text-primary me-2"></i>Academic Progress
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if student.year_of_study and student.program %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <small class="text-muted">Year {{ student.year_of_study }} of {{ student.program.duration_years }}</small>
+                                {% set progress = (student.year_of_study / student.program.duration_years * 100) if student.program.duration_years else 0 %}
+                                <small class="text-muted">{{ "%.0f"|format(progress) }}%</small>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-primary" style="width: {{ progress }}%"></div>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-2 text-center">
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded">
+                                <h5 class="mb-0 text-success">{{ passed_count }}</h5>
+                                <small class="text-muted">Passed</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded">
+                                <h5 class="mb-0 text-danger">{{ failed_count }}</h5>
+                                <small class="text-muted">Failed</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.avatar-large-dashboard {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+}
+
+.card-hover {
+    transition: all 0.3s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.badge-sm {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+}
+</style>
+{% endblock %}

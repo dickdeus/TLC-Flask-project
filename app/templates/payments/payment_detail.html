@@ -1,0 +1,134 @@
+<!-- 4. payment_detail.html -->
+<!-- View single payment -->
+{% extends "base.html" %}
+
+{% block title %}Payment {{ payment.payment_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-receipt"></i> Payment {{ payment.payment_number }}</h2>
+            <p class="text-muted">Payment Details</p>
+        </div>
+        <div>
+            {% if current_user.role == 'super_admin' %}
+            <a href="{{ url_for('payment.payment_update', payment_id=payment.payment_id) }}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            
+            <form method="POST" action="{{ url_for('payment.payment_delete', payment_id=payment.payment_id) }}" 
+                  style="display: inline;" onsubmit="return confirm('Are you sure? This will reverse the payment and update the invoice.');">
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('payment.payment_list') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Payment Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Student:</strong><br>
+                            <a href="{{ url_for('super_admin.student_detail', student_id=payment.student.student_id) }}">
+                                {{ payment.student.full_name }}
+                            </a><br>
+                            <small class="text-muted">{{ payment.student.student_id }}</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Invoice:</strong><br>
+                            {% if payment.invoice %}
+                            <a href="{{ url_for('payment.invoice_read', invoice_id=payment.invoice.id) }}">
+                                {{ payment.invoice.invoice_number }}
+                            </a><br>
+                            <small class="text-muted">{{ payment.invoice.invoice_type.title() }} Fees</small>
+                            {% else %}
+                            <span class="text-muted">No invoice linked</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Payment Date:</strong><br>
+                            {{ payment.payment_date.strftime('%B %d, %Y at %I:%M %p') }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Amount:</strong><br>
+                            <h4 class="text-success mb-0">TZS {{ "{:,.2f}".format(payment.amount) }}</h4>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Payment Method:</strong><br>
+                            {% if payment.payment_method == 'cash' %}
+                                <span class="badge bg-success fs-6">Cash</span>
+                            {% elif payment.payment_method == 'bank_transfer' %}
+                                <span class="badge bg-primary fs-6">Bank Transfer</span>
+                            {% elif payment.payment_method == 'mobile_money' %}
+                                <span class="badge bg-info fs-6">Mobile Money</span>
+                            {% else %}
+                                {{ payment.payment_method }}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Reference Number:</strong><br>
+                            {% if payment.reference_number %}
+                                <code>{{ payment.reference_number }}</code>
+                            {% else %}
+                                <span class="text-muted">Not provided</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Status:</strong><br>
+                            {% if payment.status == 'completed' %}
+                                <span class="badge bg-success fs-6">Completed</span>
+                            {% elif payment.status == 'pending' %}
+                                <span class="badge bg-warning fs-6">Pending</span>
+                            {% else %}
+                                <span class="badge bg-danger fs-6">Failed</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <strong>Description:</strong><br>
+                            {{ payment.description or 'No description provided' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" onclick="window.print()">
+                            <i class="fas fa-print"></i> Print Receipt
+                        </button>
+                        {% if payment.student %}
+                        <a href="{{ url_for('super_admin.student_detail', student_id=payment.student.student_id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-user"></i> View Student
+                        </a>
+                        {% endif %}
+                        {% if payment.invoice %}
+                        <a href="{{ url_for('payment.invoice_read', invoice_id=payment.invoice.id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-file-invoice"></i> View Invoice
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Lecturer Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="mb-1">Welcome back, {{ lecturer_info.full_name }}!</h2>
+                    <p class="text-muted mb-0">
+                        {% if program %}
+                            <i class="fas fa-graduation-cap me-2"></i>{{ program.program_name }}
+                        {% else %}
+                            <i class="fas fa-user-tie me-2"></i>Lecturer
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1">Total Subjects</p>
+                            <h3 class="mb-0">{{ total_subjects }}</h3>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-book text-primary fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1">Total Students</p>
+                            <h3 class="mb-0">{{ total_students }}</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-users text-success fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1">Results Recorded</p>
+                            <h3 class="mb-0">{{ total_results }}</h3>
+                        </div>
+                        <div class="bg-info bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-chart-line text-info fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1">Quick Actions</p>
+                            <a href="{{ url_for('lecturer.add_result') }}" class="btn btn-sm btn-primary mt-2">
+                                <i class="fas fa-plus me-1"></i>Add Result
+                            </a>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-tasks text-warning fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Results -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-star text-warning me-2"></i>Recent Results</h5>
+                        <a href="{{ url_for('lecturer.results') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if recent_results %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in recent_results %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('lecturer.student_detail', student_id=result.student.id) }}" class="text-decoration-none">
+                                                {{ result.student.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ result.subject.subject_name }}</td>
+                                        <td>{{ result.score }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if result.grade in ['A', 'B'] %}bg-success
+                                                {% elif result.grade == 'C' %}bg-info
+                                                {% elif result.grade == 'D' %}bg-warning
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ result.grade }}
+                                            </span>
+                                        </td>
+                                        <td>{{ result.exam_date.strftime('%d %b %Y') if result.exam_date else 'N/A' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No results recorded yet</p>
+                            <a href="{{ url_for('lecturer.add_result') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-1"></i>Add First Result
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Classes -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-calendar-alt text-info me-2"></i>Upcoming Classes</h5>
+                        <a href="{{ url_for('lecturer.timetable') }}" class="btn btn-sm btn-outline-primary">View Timetable</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_classes %}
+                        <div class="list-group list-group-flush">
+                            {% for class in upcoming_classes %}
+                            <div class="list-group-item px-0 border-0 border-bottom">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ class.subject.subject_name }}</h6>
+                                        <p class="text-muted mb-0">
+                                            <i class="fas fa-calendar me-1"></i>{{ class.day_of_week }}
+                                            <i class="fas fa-clock ms-2 me-1"></i>{{ class.start_time.strftime('%H:%M') }} - {{ class.end_time.strftime('%H:%M') }}
+                                        </p>
+                                        {% if class.room %}
+                                        <p class="text-muted mb-0">
+                                            <i class="fas fa-door-open me-1"></i>Room: {{ class.room }}
+                                        </p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No classes scheduled</p>
+                            <a href="{{ url_for('lecturer.create_timetable') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-1"></i>Create Timetable
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0"><i class="fas fa-link text-primary me-2"></i>Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{{ url_for('lecturer.subjects') }}" class="btn btn-outline-primary w-100 py-3">
+                                <i class="fas fa-book-open d-block fs-4 mb-2"></i>
+                                My Subjects
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('lecturer.students') }}" class="btn btn-outline-success w-100 py-3">
+                                <i class="fas fa-user-graduate d-block fs-4 mb-2"></i>
+                                Students
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('lecturer.results') }}" class="btn btn-outline-info w-100 py-3">
+                                <i class="fas fa-poll d-block fs-4 mb-2"></i>
+                                Results
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('lecturer.timetable') }}" class="btn btn-outline-warning w-100 py-3">
+                                <i class="fas fa-calendar d-block fs-4 mb-2"></i>
+                                Timetable
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

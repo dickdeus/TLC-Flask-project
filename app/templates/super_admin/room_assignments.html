@@ -1,0 +1,183 @@
+
+
+
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/room_assignments.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}Room Assignments - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-users"></i> Room Assignments
+        </h2>
+        <div>
+            <a href="{{ url_for('super_admin.assign_room') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> Assign Room
+            </a>
+            <a href="{{ url_for('super_admin.hostels') }}" class="btn btn-secondary">
+                <i class="fas fa-building"></i> Hostels
+            </a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Filter Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active Assignments</option>
+                        <option value="checked_out" {% if status == 'checked_out' %}selected{% endif %}>Checked Out</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Hostel</label>
+                    <select name="hostel" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Hostels</option>
+                        {% for hostel in hostels %}
+                            <option value="{{ hostel.hostel_id }}" {% if selected_hostel == hostel.hostel_id %}selected{% endif %}>
+                                {{ hostel.hostel_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <a href="{{ url_for('super_admin.room_assignments') }}" class="btn btn-secondary">
+                            <i class="fas fa-redo"></i> Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assignments Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> Room Assignments ({{ assignments.total }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if assignments.items %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Student</th>
+                            <th>Reg Number</th>
+                            <th>Hostel</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in assignments.items %}
+                        <tr>
+                            <td>{{ loop.index + (assignments.page - 1) * assignments.per_page }}</td>
+                            <td><strong>{{ assignment.student.full_name }}</strong></td>
+                            <td>{{ assignment.student.reg_number }}</td>
+                            <td>{{ assignment.room.hostel.hostel_name }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ assignment.room.room_number }}</span>
+                            </td>
+                            <td>{{ assignment.check_in_date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if assignment.check_out_date %}
+                                    {{ assignment.check_out_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if assignment.check_out_date %}
+                                    <span class="badge bg-secondary">Checked Out</span>
+                                {% else %}
+                                    <span class="badge bg-success">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not assignment.check_out_date %}
+                                <form method="POST" 
+                                      action="{{ url_for('super_admin.checkout_room', assignment_id=assignment.id) }}" 
+                                      style="display: inline;">
+                                    <button type="submit" 
+                                            class="btn btn-sm btn-warning"
+                                            onclick="return confirm('Check out this student?')">
+                                        <i class="fas fa-sign-out-alt"></i> Check Out
+                                    </button>
+                                </form>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if assignments.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if assignments.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.room_assignments', page=assignments.prev_num, status=status, hostel=selected_hostel) }}">
+                                Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in assignments.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == assignments.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('super_admin.room_assignments', page=page_num, status=status, hostel=selected_hostel) }}">{{ page_num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if assignments.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.room_assignments', page=assignments.next_num, status=status, hostel=selected_hostel) }}">
+                                Next
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-clipboard-list fa-5x mb-3"></i>
+                <h5>No Assignments Found</h5>
+                <a href="{{ url_for('super_admin.assign_room') }}" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Create First Assignment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

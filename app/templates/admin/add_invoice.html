@@ -1,0 +1,66 @@
+<!-- ============================================ -->
+<!-- 12. admin/add_invoice.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Create Invoice - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Create New Invoice</h2>
+                <a href="{{ url_for('admin.invoices') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin.add_invoice') }}">
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label">Student *</label>
+                            <select name="student_id" id="student_id" class="form-select" required>
+                                <option value="">Select Student</option>
+                                {% for student in students %}
+                                <option value="{{ student.student_id }}">
+                                    {{ student.full_name }} ({{ student.reg_number }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="invoice_type" class="form-label">Invoice Type *</label>
+                            <select name="invoice_type" id="invoice_type" class="form-select" required>
+                                <option value="">Select Type</option>
+                                <option value="accademic">accademic fee</option>
+                                <option value="hostel">hostel Fee</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="total_amount" class="form-label">Total Amount (TZS) *</label>
+                            <input type="number" class="form-control" id="total_amount" name="total_amount" 
+                                   step="0.01" min="0" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="due_date" class="form-label">Due Date *</label>
+                            <input type="date" class="form-control" id="due_date" name="due_date" required>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-file-invoice"></i> Create Invoice
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

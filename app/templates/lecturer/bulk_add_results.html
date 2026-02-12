@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk Add Results - {{ subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Bulk Add Results</h2>
+                    <p class="text-muted mb-0">
+                        <i class="fas fa-book me-2"></i>{{ subject.subject_name }} ({{ subject.subject_code }})
+                    </p>
+                </div>
+                <a href="{{ url_for('lecturer.subject_students', subject_id=subject.id) }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light py-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="mb-0">
+                                <i class="fas fa-users me-2"></i>{{ enrollments|length }} Students Enrolled
+                            </h5>
+                        </div>
+                        <div class="col-md-6">
+                            <form method="POST" action="{{ url_for('lecturer.bulk_add_results', subject_id=subject.id) }}" id="bulkResultForm">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <label class="form-label mb-0 me-2 align-self-center">Exam Date:</label>
+                                    <input type="date" name="exam_date" id="exam_date" class="form-control w-auto" required>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i>Save All Results
+                                    </button>
+                                </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if enrollments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 5%;">#</th>
+                                        <th style="width: 15%;">Student ID</th>
+                                        <th style="width: 25%;">Full Name</th>
+                                        <th style="width: 10%;">Year</th>
+                                        <th style="width: 15%;">Score (0-100)</th>
+                                        <th style="width: 10%;">Grade</th>
+                                        <th style="width: 20%;">Current Result</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for enrollment in enrollments %}
+                                    {% set student = enrollment.student %}
+                                    {% set existing = existing_results.get(student.id) %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td><strong>{{ student.student_id }}</strong></td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-circle me-2">
+                                                    {{ student.full_name[0].upper() }}
+                                                </div>
+                                                {{ student.full_name }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if student.year_of_study %}
+                                            <span class="badge bg-secondary">Year {{ student.year_of_study }}</span>
+                                            {% else %}
+                                            <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <input type="number" 
+                                                   name="score_{{ student.id }}" 
+                                                   id="score_{{ student.id }}"
+                                                   class="form-control score-input" 
+                                                   min="0" 
+                                                   max="100" 
+                                                   step="0.01"
+                                                   placeholder="Enter score"
+                                                   value="{% if existing %}{{ existing.score }}{% endif %}"
+                                                   data-student-id="{{ student.id }}">
+                                        </td>
+                                        <td>
+                                            <span id="grade_{{ student.id }}" class="badge bg-secondary">
+                                                {% if existing %}{{ existing.grade }}{% else %}-{% endif %}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if existing %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>{{ existing.score }} ({{ existing.grade }})
+                                            </span>
+                                            <small class="text-muted d-block">{{ existing.exam_date.strftime('%d %b %Y') if existing.exam_date }}</small>
+                                            {% else %}
+                                            <span class="text-muted">No result yet</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                            </form>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-user-graduate fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Students Enrolled</h4>
+                            <p class="text-muted">There are no students enrolled in this subject yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Instructions Card -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="fas fa-info-circle me-2"></i>Instructions</h6>
+                    <ul class="mb-0">
+                        <li>Enter scores for all students (0-100)</li>
+                        <li>Grades will be calculated automatically based on scores</li>
+                        <li>Students with existing results will show their current scores (you can update them)</li>
+                        <li>Set the exam date before saving</li>
+                        <li>Click "Save All Results" to save all entered scores at once</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grading Scale -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Grading Scale</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col">
+                            <div class="p-3 bg-success bg-opacity-10 rounded">
+                                <strong class="text-success">A</strong>
+                                <p class="mb-0 small">70-100</p>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="p-3 bg-info bg-opacity-10 rounded">
+                                <strong class="text-info">B</strong>
+                                <p class="mb-0 small">60-69</p>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="p-3 bg-primary bg-opacity-10 rounded">
+                                <strong class="text-primary">C</strong>
+                                <p class="mb-0 small">50-59</p>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="p-3 bg-warning bg-opacity-10 rounded">
+                                <strong class="text-warning">D</strong>
+                                <p class="mb-0 small">40-49</p>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="p-3 bg-danger bg-opacity-10 rounded">
+                                <strong class="text-danger">F</strong>
+                                <p class="mb-0 small">0-39</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-circle {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set today's date
+    document.getElementById('exam_date').valueAsDate = new Date();
+
+    // Calculate grade for each score input
+    function getGrade(score) {
+        if (score >= 70) return { grade: 'A', class: 'bg-success' };
+        if (score >= 60) return { grade: 'B', class: 'bg-info' };
+        if (score >= 50) return { grade: 'C', class: 'bg-primary' };
+        if (score >= 40) return { grade: 'D', class: 'bg-warning' };
+        return { grade: 'F', class: 'bg-danger' };
+    }
+
+    // Add event listeners to all score inputs
+    document.querySelectorAll('.score-input').forEach(input => {
+        input.addEventListener('input', function() {
+            const studentId = this.dataset.studentId;
+            const score = parseFloat(this.value);
+            const gradeBadge = document.getElementById(`grade_${studentId}`);
+            
+            if (isNaN(score) || score < 0 || score > 100) {
+                gradeBadge.textContent = '-';
+                gradeBadge.className = 'badge bg-secondary';
+                return;
+            }
+            
+            const result = getGrade(score);
+            gradeBadge.textContent = result.grade;
+            gradeBadge.className = `badge ${result.class}`;
+        });
+    });
+
+    // Form validation
+    document.getElementById('bulkResultForm').addEventListener('submit', function(e) {
+        const examDate = document.getElementById('exam_date').value;
+        if (!examDate) {
+            e.preventDefault();
+            alert('Please set the exam date before saving results.');
+            return;
+        }
+
+        // Check if at least one score is entered
+        const scores = document.querySelectorAll('.score-input');
+        let hasScore = false;
+        scores.forEach(input => {
+            if (input.value && input.value.trim() !== '') {
+                hasScore = true;
+            }
+        });
+
+        if (!hasScore) {
+            e.preventDefault();
+            alert('Please enter at least one score before saving.');
+            return;
+        }
+
+        // Confirm before submitting
+        if (!confirm('Are you sure you want to save these results? This will update existing results if any.')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

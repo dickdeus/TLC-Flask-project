@@ -1,0 +1,117 @@
+<!-- ======================================== -->
+<!-- student_take_break.html -->
+<!-- Form to put student on temporary break -->
+<!-- ======================================== -->
+
+{% extends "base.html" %}
+
+{% block title %}Student Break{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2><i class="fas fa-pause-circle"></i> Put Student on Break</h2>
+        <p class="text-muted">{{ student.full_name }} ({{ student.student_id }})</p>
+    </div>
+
+    <div class="alert alert-warning">
+        <i class="fas fa-info-circle"></i>
+        <strong>Note:</strong> Placing a student on break will:
+        <ul class="mb-0 mt-2">
+            <li>Temporarily stop fee calculations</li>
+            <li>Optionally check them out from hostel</li>
+            <li>Keep their account active for return</li>
+            <li>Record expected return date</li>
+        </ul>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">Break Information</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Reason Category <span class="text-danger">*</span></label>
+                            <select name="reason_category" class="form-select" required>
+                                <option value="">Select Reason</option>
+                                <option value="medical_leave">Medical Leave</option>
+                                <option value="personal">Personal Reasons</option>
+                                <option value="financial">Financial Issues</option>
+                                <option value="family">Family Emergency</option>
+                                <option value="maternity">Maternity/Paternity Leave</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Details <span class="text-danger">*</span></label>
+                            <textarea name="reason_details" class="form-control" rows="4" 
+                                      placeholder="Please provide details about the break..." required></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Break Start Date</label>
+                                <input type="date" name="effective_date" class="form-control" 
+                                       value="{{ today }}">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Expected Return Date</label>
+                                <input type="date" name="expected_return_date" class="form-control">
+                            </div>
+                        </div>
+
+                        {% if has_active_room %}
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="checkout_hostel" 
+                                       id="checkoutHostel" checked>
+                                <label class="form-check-label" for="checkoutHostel">
+                                    Check out from hostel room
+                                </label>
+                            </div>
+                            <small class="text-muted">Student is currently in hostel - they can be reassigned when returning</small>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+                               class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-pause-circle"></i> Place on Break
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">Current Status</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Status:</strong> {{ student.status or 'Active' }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Program:</strong> {{ student.program.program_name if student.program else 'N/A' }}
+                    </div>
+                    {% if has_active_room %}
+                    <div class="mb-2">
+                        <strong>Hostel:</strong> Currently assigned
+                    </div>
+                    {% endif %}
+                    <hr>
+                    <small class="text-muted">Student can be reactivated when they return</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

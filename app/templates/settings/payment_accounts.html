@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+    <h4 class="mb-3">Payment Account Management</h4>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between">
+            <span>Registered Payment Accounts</span>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+                Add Account
+            </button>
+            <a href="{{ url_for('super_admin.settings') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Settings
+            </a>
+        </div>
+
+        <div class="card-body">
+            <table class="table table-bordered table-sm">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Account Name</th>
+                        <th>Account Number</th>
+                        <th>Provider</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc in accounts %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ acc.account_name }}</td>
+                        <td>{{ acc.account_number }}</td>
+                        <td>{{ acc.provider }}</td>
+                        <td>
+                            <a href="{{ url_for('super_admin.delete_payment_account', id=acc.id) }}" class="btn btn-danger btn-sm">Delete</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center">No accounts found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('super_admin.add_payment_account') }}" class="modal-content">
+            <div class="modal-header">
+                <h5>Add Payment Account</h5>
+            </div>
+            <div class="modal-body">
+                <label>Account Name</label>
+                <input type="text" name="account_name" class="form-control" required>
+
+                <label class="mt-2">Account Number</label>
+                <input type="text" name="account_number" class="form-control" required>
+
+                <label class="mt-2">Provider</label>
+                <input type="text" name="provider" class="form-control" required>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

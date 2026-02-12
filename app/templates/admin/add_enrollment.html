@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Add Program Enrollment - TLC{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-0">Enroll Student in Program</h2>
+                    <p class="text-muted">Student will be enrolled in all subjects of the selected program</p>
+                </div>
+                <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('super_admin.add_program_enrollment') }}" id="enrollmentForm">
+                        <!-- Select Student with Search -->
+                        <div class="mb-4">
+                            <label for="student_search" class="form-label">
+                                <i class="fas fa-user"></i> Search Student <span class="text-danger">*</span>
+                            </label>
+                            <input 
+                                type="text" 
+                                id="student_search" 
+                                class="form-control form-control-lg" 
+                                placeholder="Type student name to search..."
+                                autocomplete="off"
+                            >
+                            <input type="hidden" name="student_id" id="student_id" required>
+                            
+                            <!-- Search Results Dropdown -->
+                            <div id="search_results" class="list-group mt-2" style="display: none; position: absolute; z-index: 1000; width: calc(100% - 30px); max-height: 300px; overflow-y: auto;"></div>
+                            
+                            <!-- Selected Student Display -->
+                            <div id="selected_student" class="alert alert-success mt-2" style="display: none;">
+                                <strong>Selected:</strong> <span id="selected_student_name"></span>
+                                <button type="button" class="btn btn-sm btn-outline-danger float-end" id="clear_student">
+                                    <i class="fas fa-times"></i> Clear
+                                </button>
+                            </div>
+                            
+                            <small class="form-text text-muted">Search by student name</small>
+                        </div>
+
+                        <!-- Select Program -->
+                        <div class="mb-4">
+                            <label for="program_id" class="form-label">
+                                <i class="fas fa-graduation-cap"></i> Select Program <span class="text-danger">*</span>
+                            </label>
+                            <select name="program_id" id="program_id" class="form-select form-select-lg" required>
+                                <option value="">-- Select Program --</option>
+                                {% for program in programs %}
+                                <option value="{{ program.id }}">
+                                    {{ program.program_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">Student will be enrolled in all subjects of this program</small>
+                        </div>
+
+                        <!-- Program Info Display -->
+                        <div id="programInfo" class="alert alert-info" style="display: none;">
+                            <div class="d-flex align-items-center">
+                                <div class="spinner-border spinner-border-sm me-2" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <span>Loading program information...</span>
+                            </div>
+                        </div>
+
+                        <div id="programDetails" style="display: none;">
+                            <div class="card bg-light mb-4">
+                                <div class="card-body">
+                                    <h5 class="card-title"><i class="fas fa-info-circle"></i> Program Details</h5>
+                                    <hr>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p class="mb-2">
+                                                <strong>Program:</strong> 
+                                                <span id="selectedProgramName"></span>
+                                            </p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p class="mb-2">
+                                                <strong>Total Subjects:</strong> 
+                                                <span class="badge bg-primary" id="subjectCount">0</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-warning mb-0 mt-3">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <strong>Note:</strong> The student will be automatically enrolled in <strong id="subjectCountText">0</strong> subject(s) when you submit this form.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <i class="fas fa-user-plus"></i> Enroll Student in Program
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Warnings -->
+            {% if students|length == 0 %}
+            <div class="alert alert-warning mt-3">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Warning:</strong> No active students found. Please add students first.
+            </div>
+            {% endif %}
+
+            {% if programs|length == 0 %}
+            <div class="alert alert-warning mt-3">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Warning:</strong> No programs found. Please add programs first.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Student data
+    const students = [
+        {% for student in students %}
+        {
+            id: {{ student.id }},
+            name: "{{ student.full_name }}",
+            studentId: "{{ student.student_id }}",
+            program: "{{ student.program.program_name if student.program else '' }}"
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const studentSearch = document.getElementById('student_search');
+    const studentIdInput = document.getElementById('student_id');
+    const searchResults = document.getElementById('search_results');
+    const selectedStudentDiv = document.getElementById('selected_student');
+    const selectedStudentName = document.getElementById('selected_student_name');
+    const clearStudentBtn = document.getElementById('clear_student');
+    
+    // Search functionality
+    studentSearch.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        
+        if (searchTerm.length === 0) {
+            searchResults.style.display = 'none';
+            return;
+        }
+        
+        const filtered = students.filter(s => 
+            s.name.toLowerCase().includes(searchTerm) ||
+            s.studentId.toLowerCase().includes(searchTerm)
+        );
+        
+        if (filtered.length === 0) {
+            searchResults.innerHTML = '<div class="list-group-item text-muted">No students found</div>';
+            searchResults.style.display = 'block';
+            return;
+        }
+        
+        searchResults.innerHTML = filtered.map(s => `
+            <a href="#" class="list-group-item list-group-item-action student-option" data-id="${s.id}" data-name="${s.name} (${s.studentId})">
+                <strong>${s.name}</strong>
+                <br>
+                <small class="text-muted">ID: ${s.studentId}</small>
+                ${s.program ? `<br><small class="text-info">Currently in: ${s.program}</small>` : ''}
+            </a>
+        `).join('');
+        
+        searchResults.style.display = 'block';
+        
+        // Add click handlers to results
+        document.querySelectorAll('.student-option').forEach(opt => {
+            opt.addEventListener('click', function(e) {
+                e.preventDefault();
+                selectStudent(this.dataset.id, this.dataset.name);
+            });
+        });
+    });
+    
+    function selectStudent(id, displayName) {
+        studentIdInput.value = id;
+        selectedStudentName.textContent = displayName;
+        selectedStudentDiv.style.display = 'block';
+        studentSearch.value = '';
+        searchResults.style.display = 'none';
+    }
+    
+    clearStudentBtn.addEventListener('click', function() {
+        studentIdInput.value = '';
+        selectedStudentDiv.style.display = 'none';
+        studentSearch.value = '';
+    });
+    
+    // Hide results when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!studentSearch.contains(e.target) && !searchResults.contains(e.target)) {
+            searchResults.style.display = 'none';
+        }
+    });
+
+    // Program selection logic
+    const programSelect = document.getElementById('program_id');
+    const programInfo = document.getElementById('programInfo');
+    const programDetails = document.getElementById('programDetails');
+    const subjectCount = document.getElementById('subjectCount');
+    const subjectCountText = document.getElementById('subjectCountText');
+    const selectedProgramName = document.getElementById('selectedProgramName');
+    
+    programSelect.addEventListener('change', function() {
+        const programId = this.value;
+        
+        if (!programId) {
+            programDetails.style.display = 'none';
+            return;
+        }
+        
+        programInfo.style.display = 'block';
+        programDetails.style.display = 'none';
+        
+        const selectedOption = this.options[this.selectedIndex];
+        selectedProgramName.textContent = selectedOption.text;
+        
+        fetch(`/super_admin/api/program-subject-count/${programId}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            programInfo.style.display = 'none';
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            if (data.count === 0) {
+                programDetails.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-circle"></i>
+                        This program has no subjects assigned.
+                    </div>
+                `;
+            } else {
+                subjectCount.textContent = data.count;
+                subjectCountText.textContent = data.count;
+            }
+
+            programDetails.style.display = 'block';
+        })
+        .catch(err => {
+            programInfo.style.display = 'none';
+            programDetails.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-times-circle"></i>
+                    Error loading program information: ${err.message}
+                </div>
+            `;
+            programDetails.style.display = 'block';
+            console.error(err);
+        });
+    });
+});
+</script>
+
+<style>
+#search_results {
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    border-radius: 0.25rem;
+}
+
+.student-option:hover {
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

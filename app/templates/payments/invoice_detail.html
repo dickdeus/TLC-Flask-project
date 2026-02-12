@@ -1,0 +1,195 @@
+<!-- 4. invoice_detail.html -->
+<!-- View single invoice -->
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-file-invoice"></i> Invoice {{ invoice.invoice_number }}</h2>
+            <p class="text-muted">Invoice Details</p>
+        </div>
+        <div>
+            {% if can_modify %}
+                <a href="{{ url_for('payment.invoice_update', invoice_id=invoice.id) }}"
+                class="btn btn-warning">
+                    <i class="fas fa-edit"></i> Edit
+                </a>
+
+                <form method="POST"
+                    action="{{ url_for('payment.invoice_delete', invoice_id=invoice.id) }}"
+                    style="display: inline;"
+                    onsubmit="return confirm('Are you sure you want to delete this invoice?');">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </form>
+            {% endif %}
+
+            <!-- Back button visible to everyone -->
+            <a href="{{ url_for('payment.invoice_list') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Invoice Information -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Invoice Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Student:</strong><br>
+                            <a href="{{ url_for('super_admin.student_detail', student_id=invoice.student.student_id) }}">
+                                {{ invoice.student.full_name }}
+                            </a><br>
+                            <small class="text-muted">{{ invoice.student.student_id }}</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Invoice Type:</strong><br>
+                            {% if invoice.invoice_type == 'academic' %}
+                                <span class="badge bg-primary">Academic</span>
+                            {% elif invoice.invoice_type == 'hostel' %}
+                                <span class="badge bg-info">Hostel</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Other</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Issue Date:</strong><br>
+                            {{ invoice.issue_date.strftime('%B %d, %Y') }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Due Date:</strong><br>
+                            {% if invoice.due_date %}
+                                {{ invoice.due_date.strftime('%B %d, %Y') }}
+                            {% else %}
+                                <span class="text-muted">Not Set</span>
+                            {% endif %}
+                        </div>
+                        {% if invoice.academic_year %}
+                        <div class="col-md-6 mb-3">
+                            <strong>Academic Year:</strong><br>
+                            {{ invoice.academic_year }}
+                        </div>
+                        {% endif %}
+                        {% if invoice.semester %}
+                        <div class="col-md-6 mb-3">
+                            <strong>Semester:</strong><br>
+                            {{ invoice.semester }}
+                        </div>
+                        {% endif %}
+                        <div class="col-12">
+                            <strong>Description:</strong><br>
+                            {{ invoice.description or 'No description' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment History -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Payment History ({{ payments|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if payments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Payment #</th>
+                                    <th>Date</th>
+                                    <th>Amount:Tzs</th>
+                                    <th>Method</th>
+                                    <th>Reference</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('payment.payment_read', payment_id=payment.payment_id) }}">
+                                            {{ payment.payment_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ payment.payment_date.strftime('%Y-%m-%d') }}</td>
+                                    <td class="text-success"><strong>{{ "{:,.2f}".format(payment.amount) }}</strong></td>
+                                    <td>{{ payment.payment_method.replace('_', ' ').title() }}</td>
+                                    <td><small>{{ payment.reference_number or 'N/A' }}</small></td>
+                                    <td>
+                                        {% if payment.status == 'completed' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{{ payment.status.title() }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center p-4">
+                        <i class="fas fa-receipt fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">No payments recorded yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Summary -->
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Financial Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">Total Amount:</small>
+                        <h4 class="mb-0">TZS {{ "{:,.2f}".format(invoice.total_amount) }}</h4>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted">Amount Paid:</small>
+                        <h4 class="text-success mb-0">TZS {{ "{:,.2f}".format(invoice.paid_amount) }}</h4>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted">Balance Due:</small>
+                        <h4 class="text-danger mb-0">TZS {{ "{:,.2f}".format(invoice.balance) }}</h4>
+                    </div>
+                    <div>
+                        <small class="text-muted">Status:</small><br>
+                        {% if invoice.status == 'paid' %}
+                            <span class="badge bg-success fs-6">Paid</span>
+                        {% elif invoice.status == 'partial' %}
+                            <span class="badge bg-warning fs-6">Partially Paid</span>
+                        {% else %}
+                            <span class="badge bg-danger fs-6">Unpaid</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if invoice.balance > 0 %}
+            <div class="card shadow-sm border-success">
+                <div class="card-body text-center">
+                    <h6>Record Payment</h6>
+                    <a href="{{ url_for('payment.payment_create', student_id=invoice.student.student_id) }}" 
+                       class="btn btn-success w-100">
+                        <i class="fas fa-plus"></i> Add Payment
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

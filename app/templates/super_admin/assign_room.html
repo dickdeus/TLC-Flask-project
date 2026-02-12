@@ -1,0 +1,267 @@
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/assign_room.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Assign Room - TLC{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-bed"></i> Assign Room to Student</h2>
+                <a href="{{ url_for('student.accommodation') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('super_admin.assign_room') }}">
+                        <!-- Student Selection -->
+                        <div class="mb-4">
+                            <label for="student_id" class="form-label">
+                                <i class="fas fa-user"></i> Select Student *
+                            </label>
+                            <select name="student_id" id="student_id" class="form-select" required>
+                                <option value="">-- Select Student --</option>
+                                {% for student in students %}
+                                <option value="{{ student.student_id }}"
+                                        data-program="{{ student.program.program_name if student.program else 'N/A' }}"
+                                        data-year="{{ student.year_of_study }}">
+                                    {{ student.student_id }} - {{ student.full_name }}
+                                    {% if student.program %}
+                                        ({{ student.program.program_name }}, Year {{ student.year_of_study }})
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">
+                                Only students without active room assignments are shown
+                            </small>
+                        </div>
+
+                        <!-- Hostel Selection -->
+                        <div class="mb-4">
+                            <label for="hostel_id" class="form-label">
+                                <i class="fas fa-building"></i> Select Hostel *
+                            </label>
+                            <select name="hostel_id" id="hostel_id" class="form-select" required onchange="loadRooms()">
+                                <option value="">-- Select Hostel --</option>
+                                {% for hostel in hostels %}
+                                <option value="{{ hostel.hostel_id }}"
+                                        data-gender="{{ hostel.gender if hostel.gender else 'mixed' }}"
+                                        data-location="{{ hostel.location if hostel.location else '' }}">
+                                    {{ hostel.hostel_name }}
+                                    {% if hostel.gender %}
+                                        ({{ hostel.gender|title }})
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Room Selection -->
+                        <div class="mb-4">
+                            <label for="room_id" class="form-label">
+                                <i class="fas fa-door-open"></i> Select Room *
+                            </label>
+                            <select name="room_id" id="room_id" class="form-select" required disabled>
+                                <option value="">-- Select Hostel First --</option>
+                            </select>
+                            <small class="form-text text-muted">
+                                Only rooms with available spaces are shown
+                            </small>
+                        </div>
+
+                        <!-- Check-in Date -->
+                        <div class="mb-4">
+                            <label for="check_in_date" class="form-label">
+                                <i class="fas fa-calendar"></i> Check-in Date *
+                            </label>
+                            <input type="date" class="form-control" id="check_in_date" 
+                                   name="check_in_date" value="{{ today }}" required>
+                        </div>
+                        
+
+                        <!-- Room Preview (Optional) -->
+                        <div id="room-preview" class="alert alert-info d-none mb-4">
+                            <h6 class="alert-heading"><i class="fas fa-info-circle"></i> Room Information</h6>
+                            <div id="room-details"></div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-check"></i> Assign Room
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Information Cards -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-info-circle text-primary"></i> Information
+                            </h6>
+                            <ul class="small mb-0">
+                                <li>Students can only have one active room assignment</li>
+                                <li>Room capacity is automatically checked</li>
+                                <li>Check-in date defaults to today</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-users text-success"></i> Available Students
+                            </h6>
+                            <p class="mb-0 small">
+                                <strong>{{ students|length }}</strong> students without room assignments
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if students|length == 0 %}
+            <div class="alert alert-warning mt-3">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>No Students Available:</strong> All students have been assigned rooms or there are no active students.
+            </div>
+            {% endif %}
+
+            {% if hostels|length == 0 %}
+            <div class="alert alert-danger mt-3">
+                <i class="fas fa-exclamation-circle"></i>
+                <strong>No Hostels Available:</strong> Please add hostels before assigning rooms.
+                <a href="{{ url_for('super_admin.add_hostel') }}" class="alert-link">Add Hostel</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Load available rooms when hostel is selected
+function loadRooms() {
+    const hostelId = document.getElementById('hostel_id').value;
+    const roomSelect = document.getElementById('room_id');
+    const roomPreview = document.getElementById('room-preview');
+    
+    // Reset room select
+    roomSelect.innerHTML = '<option value="">-- Loading... --</option>';
+    roomSelect.disabled = true;
+    roomPreview.classList.add('d-none');
+    
+    if (!hostelId) {
+        roomSelect.innerHTML = '<option value="">-- Select Hostel First --</option>';
+        return;
+    }
+    
+    // Fetch available rooms via AJAX
+    fetch(`/super_admin/api/rooms/${hostelId}`)
+        .then(response => response.json())
+        .then(rooms => {
+            roomSelect.innerHTML = '<option value="">-- Select Room --</option>';
+            
+            if (rooms.length === 0) {
+                roomSelect.innerHTML = '<option value="">No available rooms in this hostel</option>';
+                roomSelect.disabled = true;
+            } else {
+                rooms.forEach(room => {
+                    const available = room.capacity - room.occupied;
+                    const option = document.createElement('option');
+                    option.value = room.id;
+                    option.textContent = `Room ${room.room_number} - ${room.room_type} (${available} spaces available)`;
+                    option.dataset.capacity = room.capacity;
+                    option.dataset.occupied = room.occupied;
+                    option.dataset.floor = room.floor;
+                    roomSelect.appendChild(option);
+                });
+                roomSelect.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading rooms:', error);
+            roomSelect.innerHTML = '<option value="">Error loading rooms</option>';
+            alert('Failed to load rooms. Please try again.');
+        });
+}
+
+// Show room details when room is selected
+document.getElementById('room_id').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const roomPreview = document.getElementById('room-preview');
+    const roomDetails = document.getElementById('room-details');
+    
+    if (this.value) {
+        const capacity = selectedOption.dataset.capacity;
+        const occupied = selectedOption.dataset.occupied;
+        const available = capacity - occupied;
+        const floor = selectedOption.dataset.floor;
+        
+        roomDetails.innerHTML = `
+            <p class="mb-1"><strong>Room Number:</strong> ${selectedOption.textContent.split(' - ')[0].replace('Room ', '')}</p>
+            <p class="mb-1"><strong>Floor:</strong> ${floor}</p>
+            <p class="mb-1"><strong>Capacity:</strong> ${capacity} students</p>
+            <p class="mb-1"><strong>Currently Occupied:</strong> ${occupied} students</p>
+            <p class="mb-0"><strong>Available Spaces:</strong> <span class="badge bg-success">${available}</span></p>
+        `;
+        roomPreview.classList.remove('d-none');
+    } else {
+        roomPreview.classList.add('d-none');
+    }
+});
+
+// Add student search functionality
+document.getElementById('student_id').addEventListener('focus', function() {
+    if (this.options.length > 10) {
+        this.size = 8; // Show multiple options
+    }
+});
+
+document.getElementById('student_id').addEventListener('blur', function() {
+    this.size = 1;
+});
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const studentId = document.getElementById('student_id').value;
+    const roomId = document.getElementById('room_id').value;
+    const checkInDate = document.getElementById('check_in_date').value;
+    
+    if (!studentId || !roomId || !checkInDate) {
+        e.preventDefault();
+        alert('Please fill in all required fields.');
+        return false;
+    }
+});
+</script>
+
+<style>
+    .form-select:disabled {
+        background-color: #e9ecef;
+        cursor: not-allowed;
+    }
+    
+    #student_id[size="8"] {
+        height: auto !important;
+    }
+    
+    .card {
+        transition: transform 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

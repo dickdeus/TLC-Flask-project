@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Program Enrollment Details - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Program Enrollment Details</h2>
+            <p class="text-muted">View all subjects in this program enrollment</p>
+        </div>
+        <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Enrollments
+        </a>
+    </div>
+
+    <!-- Student & Program Info Card -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-user"></i> Student Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <th width="40%">Student ID:</th>
+                            <td><code>{{ student.student_id }}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Full Name:</th>
+                            <td><strong>{{ student.full_name }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>{{ student.user.email if student.user else 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                {% if student.user and student.user.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Program Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <th width="40%">Program Name:</th>
+                            <td><strong>{{ program.program_name }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Program Code:</th>
+                            <td><code>{{ program.program_code if program.program_code else 'N/A' }}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Total Subjects:</th>
+                            <td>
+                                <span class="badge bg-primary">{{ enrollments|length }} Subjects</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Description:</th>
+                            <td>{{ program.description if program.description else 'No description' }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subjects Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-book"></i> Enrolled Subjects ({{ enrollments|length }})
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            {% if enrollments %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Subject Code</th>
+                            <th>Subject Name</th>
+                            <th>Enrollment Date</th>
+                            <th>Status</th>
+                            <th>Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment, subject in enrollments %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><code>{{ subject.subject_code }}</code></td>
+                            <td><strong>{{ subject.subject_name }}</strong></td>
+                            <td>
+                                {% if enrollment.enrollment_date %}
+                                    {{ enrollment.enrollment_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if enrollment.status == 'enrolled' %}
+                                    <span class="badge bg-success">Enrolled</span>
+                                {% elif enrollment.status == 'completed' %}
+                                    <span class="badge bg-info">Completed</span>
+                                {% elif enrollment.status == 'dropped' %}
+                                    <span class="badge bg-danger">Dropped</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ enrollment.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if enrollment.grade %}
+                                    <strong>{{ enrollment.grade }}</strong>
+                                {% else %}
+                                    <span class="text-muted">Not graded</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="p-5 text-center">
+                <i class="fas fa-book-open fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted mb-3">No Subjects Enrolled</h5>
+                <p class="text-muted">This student is not enrolled in any subjects for this program.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mt-4">
+        <div class="row">
+            <div class="col-md-12 text-end">
+                <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-secondary me-2">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                    <i class="fas fa-trash"></i> Remove from Program
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Remove Program Enrollment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to remove this student from this program?</p>
+                <ul class="list-unstyled">
+                    <li><strong>Student:</strong> {{ student.full_name }}</li>
+                    <li><strong>Program:</strong> {{ program.program_name }}</li>
+                    <li><strong>Subjects:</strong> {{ enrollments|length }}</li>
+                </ul>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This will remove the student from all {{ enrollments|length }} subject(s) in this program!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('super_admin.delete_program_enrollment', student_id=student.id, program_id=program.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Remove Enrollment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

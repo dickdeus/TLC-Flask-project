@@ -1,0 +1,174 @@
+ <!-- **7. student/invoice_detail.html** -->
+
+{% extends "base.html" %}
+
+{% block title %}Invoice #{{ invoice.id }} - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-file-earmark-text"></i> Invoice Details</h2>
+        <div>
+            <button onclick="window.print()" class="btn btn-success">
+                <i class="bi bi-printer"></i> Print
+            </button>
+            <a href="{{ url_for('student.payments') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <!-- Invoice Header -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h4>Invoice #{{ invoice.id }}</h4>
+                    <p class="text-muted">
+                        Issue Date: {{ invoice.issue_date.strftime('%Y-%m-%d') }}
+                    </p>
+
+                    <p class="text-muted">
+                        Due Date:
+                        {% if invoice.due_date %}
+                            {{ invoice.due_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <h5>Status: 
+                        <span class="badge 
+                            {% if invoice.status == 'paid' %}bg-success
+                            {% elif invoice.status == 'partial' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ invoice.status|title }}
+                        </span>
+                    </h5>
+                    {% if invoice.status != 'paid' %}
+                    <div class="alert alert-warning mt-2">
+                        <i class="bi bi-exclamation-triangle"></i> Payment Due
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Student Information -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h6 class="text-primary">Student Information:</h6>
+                    <p class="mb-1"><strong>Name:</strong> {{ student.full_name }}</p>
+                    <p class="mb-1"><strong>Student ID:</strong> {{ student.student_id }}</p>
+                    <p class="mb-1"><strong>Program:</strong> {{ student.program.program_name if student.program else 'N/A' }}</p>
+                    <p class="mb-0"><strong>Email:</strong> {{ student.email }}</p>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-primary">College Information:</h6>
+                    <p class="mb-1"><strong>Institution:</strong> Tanzania Labour College</p>
+                    <p class="mb-1"><strong>P.O. Box:</strong> 3454</p>
+                    <p class="mb-1"><strong>Location:</strong> Mbeya, Tanzania</p>
+                    <p class="mb-0"><strong>Email:</strong> labourtz@gmail.com</p>
+                </div>
+            </div>
+
+            <!-- Invoice Details -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <h6 class="text-primary">Invoice Details:</h6>
+                    <table class="table table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ invoice.invoice_type|title }} Fee</td>
+                                <td class="text-end">TZS {{ "{:,.2f}".format(invoice.total_amount) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment Summary -->
+            <div class="row">
+                <div class="col-md-6 offset-md-6">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <th>Total Amount</th>
+                                <td class="text-end"><strong>TZS {{ "{:,.2f}".format(invoice.total_amount) }}</strong></td>
+                            </tr>
+                            <tr class="table-success">
+                                <th>Amount Paid</th>
+                                <td class="text-end text-success"><strong>TZS {{ "{:,.2f}".format(invoice.paid_amount) }}</strong></td>
+                            </tr>
+                            <tr class="{% if invoice.balance > 0 %}table-warning{% else %}table-success{% endif %}">
+                                <th>Balance Due</th>
+                                <th class="text-end {% if invoice.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    TZS {{ "{:,.2f}".format(invoice.balance) }}
+                                </th>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment Instructions -->
+            {% if invoice.status != 'paid' %}
+            <div class="alert alert-info mt-4">
+                <h6 class="alert-heading"><i class="bi bi-info-circle"></i> Payment Instructions</h6>
+                <p class="mb-2">Please make payment to the college account:</p>
+                <ul class="mb-2">
+                    <li><strong>Bank:</strong> CRDB Bank</li>
+                    <li><strong>Account Name:</strong> Tanzania Labour College</li>
+                    <li><strong>Account Number:</strong> 0150XXXXXXXXXX</li>
+                </ul>
+                <p class="mb-0">After payment, present the receipt to the accounts office for verification.</p>
+            </div>
+            {% else %}
+            <div class="alert alert-success mt-4">
+                <i class="bi bi-check-circle"></i> <strong>Payment Complete:</strong> This invoice has been fully paid. Thank you!
+            </div>
+            {% endif %}
+
+            <!-- Terms and Conditions -->
+            <div class="mt-4 pt-3 border-top">
+                <small class="text-muted">
+                    <p class="mb-1"><strong>Terms & Conditions:</strong></p>
+                    <ul class="mb-0">
+                        <li>Payment should be made by the due date to avoid late fees</li>
+                        <li>All payments are non-refundable</li>
+                        <li>For any queries, contact the accounts office</li>
+                    </ul>
+                </small>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="text-muted mb-0">
+                    <small>
+                        Generated on {{ datetime.now().strftime('%Y-%m-%d %H:%M:%S') }}
+                        | Tanzania Labour College Management System
+                    </small>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .btn, .alert { 
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+{% endblock %}

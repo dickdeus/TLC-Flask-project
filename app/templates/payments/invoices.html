@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+
+{% block title %}All Invoices - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item active">Invoices</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-file-invoice"></i> All Invoices</h2>
+            <p class="text-muted">Manage student invoices and billing</p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#selectStudentModal">
+                <i class="fas fa-plus"></i> Create New Invoice
+            </button>
+            <a href="{{ url_for('payment.my_payments') }}" class="btn btn-success me-2">
+                <i class="fas fa-receipt"></i> View Payments
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+            <pre>
+            student = {{ student }}
+            student_id = {{ student.student_id if student else 'NONE' }}
+            </pre>
+   
+            {% if student and student.student_id %}
+                <a href="{{ url_for('payment.generate_invoice', student_id=student.student_id) }}"
+                class="btn btn-warning">
+                    <i class="fas fa-file-invoice"></i> Generate Invoice
+                </a>
+            {% else %}
+                <span class="text-danger fw-bold">
+                    Cannot generate invoice (Student ID missing)
+                </span>
+            {% endif %}
+
+
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Invoices
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ invoices.total }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-invoice fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Total Amount
+                            </div>
+                            <div class="h6 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(total_amount or 0) }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Paid
+                            </div>
+                            <div class="h6 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(total_paid or 0) }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Outstanding
+                            </div>
+                            <div class="h6 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(total_balance or 0) }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('super_admin.invoices') }}" class="row g-3">
+                <div class="col-md-4">
+                    <label for="status" class="form-label">Filter by Status</label>
+                    <select class="form-select" id="status" name="status" onchange="this.form.submit()">
+                        <option value="">All Statuses</option>
+                        <option value="unpaid" {% if selected_status == 'unpaid' %}selected{% endif %}>Unpaid</option>
+                        <option value="partial" {% if selected_status == 'partial' %}selected{% endif %}>Partially Paid</option>
+                        <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Paid</option>
+                        <option value="overdue" {% if selected_status == 'overdue' %}selected{% endif %}>Overdue</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="type" class="form-label">Filter by Type</label>
+                    <select class="form-select" id="type" name="type" onchange="this.form.submit()">
+                        <option value="">All Types</option>
+                        <option value="academic" {% if selected_type == 'academic' %}selected{% endif %}>Academic</option>
+                        <option value="hostel" {% if selected_type == 'hostel' %}selected{% endif %}>Hostel</option>
+                        <option value="other" {% if selected_type == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label d-block">&nbsp;</label>
+                    {% if selected_status or selected_type %}
+                    <a href="{{ url_for('super_admin.invoices') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Status Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-warning">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">Unpaid Invoices</h6>
+                    <h3 class="text-warning mb-0">{{ invoices.items | selectattr('status', 'equalto', 'unpaid') | list | length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-info">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">Partial Payments</h6>
+                    <h3 class="text-info mb-0">{{ invoices.items | selectattr('status', 'equalto', 'partial') | list | length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-success">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">Paid Invoices</h6>
+                    <h3 class="text-success mb-0">{{ invoices.items | selectattr('status', 'equalto', 'paid') | list | length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">This Page</h6>
+                    <h3 class="text-primary mb-0">{{ invoices.items|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="card shadow">
+        <div class="card-header py-3 bg-primary text-white">
+            <h6 class="m-0 font-weight-bold">Invoice List</h6>
+        </div>
+        <div class="card-body">
+            {% if invoices.items %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="invoicesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Invoice No</th>
+                            <th>Student</th>
+                            <th>Type</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Total Amount: TZS</th>
+                            <th>Paid Amount: TZS</th>
+                            <th>Balance Due: TZS</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices.items %}
+                        <tr>
+                            <td><strong>{{ invoice.invoice_number }}</strong></td>
+                            <td>
+                                <a href="{{ url_for('payment.student_payments', student_id=invoice.student.student_id) }}">
+                                    {{ invoice.student.full_name }}<br>
+                                    <small class="text-muted">{{ invoice.student.student_id }}</small>
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge 
+                                    {% if invoice.invoice_type == 'academic' %}bg-primary
+                                    {% elif invoice.invoice_type == 'hostel' %}bg-info
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ invoice.invoice_type.title() }}
+                                </span>
+                            </td>
+                            <td>{{ invoice.issue_date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if invoice.due_date %}
+                                    {{ invoice.due_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">{{ "{:,.2f}".format(invoice.total_amount) }}</td>
+                            <td class="text-end">{{ "{:,.2f}".format(invoice.paid_amount) }}</td>
+                            <td class="text-end">
+                                <strong class="{% if invoice.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ "{:,.2f}".format(invoice.balance) }}
+                                </strong>
+                            </td>
+                            <td>
+                                {% if invoice.status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% elif invoice.status == 'partial' %}
+                                    <span class="badge bg-warning">Partial</span>
+                                {% elif invoice.status == 'unpaid' %}
+                                    <span class="badge bg-danger">Unpaid</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ invoice.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-info" 
+                                            onclick="viewInvoice({{ invoice.id }})"
+                                            title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    {% if invoice.balance > 0 %}
+                                    <a href="{{ url_for('payment.make_payment', student_id=invoice.student.student_id) }}" 
+                                       class="btn btn-sm btn-success" title="Make Payment">
+                                        <i class="fas fa-money-bill"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{{ url_for('payment.student_payments', student_id=invoice.student.student_id) }}" 
+                                       class="btn btn-sm btn-primary" title="View Student">
+                                        <i class="fas fa-user"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="5" class="text-end">Page Totals:</th>
+                            <th class="text-end">
+                                TZS {{ "{:,.2f}".format(invoices.items | sum(attribute='total_amount')) }}
+                            </th>
+                            <th class="text-end">
+                                TZS {{ "{:,.2f}".format(invoices.items | sum(attribute='paid_amount')) }}
+                            </th>
+                            <th class="text-end">
+                                TZS {{ "{:,.2f}".format(invoices.items | sum(attribute='balance')) }}
+                            </th>
+                            <th colspan="2"></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if invoices.pages > 1 %}
+            <nav aria-label="Invoices pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if not invoices.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('super_admin.invoices', page=invoices.prev_num, status=selected_status, type=selected_type) }}">
+                            Previous
+                        </a>
+                    </li>
+                    
+                    {% for page_num in invoices.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == invoices.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('super_admin.invoices', page=page_num, status=selected_status, type=selected_type) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <li class="page-item {% if not invoices.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('super_admin.invoices', page=invoices.next_num, status=selected_status, type=selected_type) }}">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle fa-3x mb-3"></i>
+                <h5>No Invoices Found</h5>
+                <p class="mb-0">
+                    {% if selected_status or selected_type %}
+                        No invoices match your filter criteria. Try adjusting your filters.
+                    {% else %}
+                        No invoices have been generated yet.
+                    {% endif %}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Invoice Details Modal -->
+<div class="modal fade" id="invoiceModal" tabindex="-1" aria-labelledby="invoiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="invoiceModalLabel">Invoice Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="invoiceModalBody">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Select Student Modal for Creating Invoice -->
+<div class="modal fade" id="selectStudentModal" tabindex="-1" aria-labelledby="selectStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="selectStudentModalLabel">
+                    <i class="fas fa-user-plus"></i> Select Student to Create Invoice
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="studentSearch" class="form-label">Search Student</label>
+                    <input type="text" class="form-control form-control-lg" id="studentSearch" 
+                           placeholder="Enter Student ID or Name..." autofocus>
+                    <small class="text-muted">Start typing to search for students</small>
+                </div>
+                
+                <div id="studentSearchResults" class="mt-3">
+                    <p class="text-muted text-center">Start typing to search for students...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// View Invoice Details
+function viewInvoice(invoiceId) {
+    const modal = new bootstrap.Modal(document.getElementById('invoiceModal'));
+    const modalBody = document.getElementById('invoiceModalBody');
+    
+    // Show loading
+    modalBody.innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    `;
+    
+    modal.show();
+    
+    // Fetch invoice details
+    fetch(`/api/invoices/${invoiceId}`)
+        .then(response => response.json())
+        .then(data => {
+            const statusBadge = data.status === 'paid' ? 'success' : 
+                              data.status === 'partial' ? 'warning' : 'danger';
+            
+            modalBody.innerHTML = `
+                <div class="invoice-details">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>Invoice Number:</strong> ${data.invoice_number}</p>
+                            <p><strong>Type:</strong> <span class="badge bg-primary">${data.type.charAt(0).toUpperCase() + data.type.slice(1)}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Status:</strong> <span class="badge bg-${statusBadge}">${data.status.charAt(0).toUpperCase() + data.status.slice(1)}</span></p>
+                            <p><strong>Due Date:</strong> ${data.due_date || 'N/A'}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p><strong>Total Amount:</strong></p>
+                            <h4>TZS ${data.total_amount.toLocaleString('en-US', {minimumFractionDigits: 2})}</h4>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>Paid Amount:</strong></p>
+                            <h4 class="text-success">TZS ${data.paid_amount.toLocaleString('en-US', {minimumFractionDigits: 2})}</h4>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>Balance:</strong></p>
+                            <h4 class="text-danger">TZS ${data.balance.toLocaleString('en-US', {minimumFractionDigits: 2})}</h4>
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(error => {
+            modalBody.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Error loading invoice details: ${error.message}
+                </div>
+            `;
+        });
+}
+
+// Student Search for Creating Invoice
+let searchTimeout;
+const studentSearchInput = document.getElementById('studentSearch');
+const searchResults = document.getElementById('studentSearchResults');
+
+if (studentSearchInput) {
+    studentSearchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+        
+        if (query.length < 2) {
+            searchResults.innerHTML = '<p class="text-muted text-center">Enter at least 2 characters to search...</p>';
+            return;
+        }
+        
+        searchResults.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Searching...</span>
+                </div>
+                <p class="mt-2">Searching...</p>
+            </div>
+        `;
+        
+        searchTimeout = setTimeout(() => {
+            // Make API call to search students
+            fetch(`/api/students/search?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.students && data.students.length > 0) {
+                        let html = '<div class="list-group">';
+                        data.students.forEach(student => {
+                            html += `
+                                <a href="/students/${student.student_id}/generate-invoice" 
+                                   class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">${student.full_name}</h6>
+                                        <small class="text-muted">${student.student_id}</small>
+                                    </div>
+                                    <p class="mb-1"><small class="text-muted">${student.program || 'No Program'}</small></p>
+                                    <small>Balance: <strong class="text-danger">TZS ${parseFloat(student.balance || 0).toLocaleString('en-US', {minimumFractionDigits: 2})}</strong></small>
+                                </a>
+                            `;
+                        });
+                        html += '</div>';
+                        searchResults.innerHTML = html;
+                    } else {
+                        searchResults.innerHTML = `
+                            <div class="alert alert-warning">
+                                <i class="fas fa-info-circle"></i> No students found matching "${query}"
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    searchResults.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle"></i> Error searching students: ${error.message}
+                        </div>
+                    `;
+                });
+        }, 500); // Delay for 500ms to avoid too many requests
+    });
+}
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 4px solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 4px solid #1cc88a !important;
+}
+.border-left-info {
+    border-left: 4px solid #36b9cc !important;
+}
+.border-left-warning {
+    border-left: 4px solid #f6c23e !important;
+}
+</style>
+{% endblock %}

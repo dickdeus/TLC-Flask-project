@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Subject Assignment - {{ program.program_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Header -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.programs') }}">Programs</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.program_detail', id=program.id) }}">{{ program.program_name }}</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.manage_program_subjects', id=program.id) }}">Manage Subjects</a></li>
+                    <li class="breadcrumb-item active">Edit Assignment</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning">
+                    <h4 class="mb-0"><i class="fas fa-edit"></i> Edit Subject Assignment</h4>
+                    <small>{{ program.program_name }}</small>
+                </div>
+                <div class="card-body">
+                    <!-- Subject Info (Read-only) -->
+                    <div class="alert alert-info">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-book"></i> 
+                            {{ program_subject.subject.subject_name }}
+                        </h5>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Subject Code:</strong> {{ program_subject.subject.subject_code }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Credits:</strong> {{ program_subject.subject.credits or 'N/A' }}
+                            </div>
+                        </div>
+                        {% if program_subject.subject.description %}
+                        <div class="mt-2">
+                            <strong>Description:</strong><br>
+                            {{ program_subject.subject.description }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <form method="POST" action="{{ url_for('program.edit_program_subject', id=program.id, ps_id=program_subject.id) }}">
+                        <!-- Year Selection -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="year" class="form-label">
+                                    Year <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="year" name="year" required>
+                                    <option value="">-- Select Year --</option>
+                                    <option value="1" {% if program_subject.year == 1 %}selected{% endif %}>Year 1</option>
+                                    <option value="2" {% if program_subject.year == 2 %}selected{% endif %}>Year 2</option>
+                                    <option value="3" {% if program_subject.year == 3 %}selected{% endif %}>Year 3</option>
+                                    <option value="4" {% if program_subject.year == 4 %}selected{% endif %}>Year 4</option>
+                                    <option value="5" {% if program_subject.year == 5 %}selected{% endif %}>Year 5</option>
+                                </select>
+                            </div>
+
+                            <!-- Semester Selection -->
+                            <div class="col-md-6 mb-3">
+                                <label for="semester" class="form-label">
+                                    Semester <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="semester" name="semester" required>
+                                    <option value="">-- Select Semester --</option>
+                                    <option value="1" {% if program_subject.semester == 1 %}selected{% endif %}>Semester 1</option>
+                                    <option value="2" {% if program_subject.semester == 2 %}selected{% endif %}>Semester 2</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Current Assignment Info -->
+                        <div class="alert alert-secondary">
+                            <strong>Current Assignment:</strong> 
+                            Year {{ program_subject.year }} - Semester {{ program_subject.semester }}
+                            {% if program_subject.is_core %}
+                            <span class="badge bg-primary ms-2">Core</span>
+                            {% else %}
+                            <span class="badge bg-secondary ms-2">Elective</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('program.manage_program_subjects', id=program.id) }}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save"></i> Update Assignment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Note -->
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle"></i>
+                <strong>Note:</strong> You can only change the year and semester for this subject assignment. 
+                To change the subject itself, remove this assignment and add a different subject.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

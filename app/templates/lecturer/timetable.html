@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}My Timetable{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">My Timetable</h2>
+                    <p class="text-muted mb-0">
+                        {% if program %}
+                            <i class="fas fa-graduation-cap me-2"></i>{{ program.program_name }}
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <a href="{{ url_for('lecturer.create_timetable') }}" class="btn btn-primary me-2">
+                        <i class="fas fa-plus me-1"></i>Add Class
+                    </a>
+                    <a href="{{ url_for('lecturer.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetable Grid -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 timetable-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 12%;">Day/Time</th>
+                                    <th>08:00 - 10:00</th>
+                                    <th>10:00 - 12:00</th>
+                                    <th>12:00 - 14:00</th>
+                                    <th>14:00 - 16:00</th>
+                                    <th>16:00 - 18:00</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for day in days %}
+                                <tr>
+                                    <td class="fw-bold bg-light">{{ day }}</td>
+                                    {% set day_classes = timetable_by_day[day] %}
+                                    
+                                    {% if day_classes %}
+                                        <td colspan="5" class="p-0">
+                                            <div class="d-flex flex-column gap-2 p-2">
+                                                {% for class in day_classes %}
+                                                <div class="class-card p-3 rounded">
+                                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                                        <div class="flex-grow-1">
+                                                            <h6 class="mb-1 text-primary">
+                                                                <i class="fas fa-book me-1"></i>{{ class.subject.subject_name }}
+                                                            </h6>
+                                                            <p class="mb-1 small text-muted">
+                                                                <i class="fas fa-clock me-1"></i>
+                                                                {{ class.start_time.strftime('%H:%M') }} - {{ class.end_time.strftime('%H:%M') }}
+                                                            </p>
+                                                            {% if class.room %}
+                                                            <p class="mb-0 small text-muted">
+                                                                <i class="fas fa-door-open me-1"></i>Room: {{ class.room }}
+                                                            </p>
+                                                            {% endif %}
+                                                        </div>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <a href="{{ url_for('lecturer.edit_timetable', timetable_id=class.timetable_id) }}" 
+                                                               class="btn btn-outline-primary btn-sm" title="Edit">
+                                                                <i class="fas fa-edit"></i>
+                                                            </a>
+                                                            <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                                    onclick="deleteClass({{ class.timetable_id }})" title="Delete">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    {% else %}
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <small>No classes scheduled</small>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Card -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="fas fa-chart-bar me-2"></i>Weekly Summary
+                    </h5>
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <h3 class="text-primary mb-1">
+                                    {{ timetable_by_day.values()|sum(attribute='__len__')|default(0) }}
+                                </h3>
+                                <p class="text-muted mb-0">Total Classes</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <h3 class="text-success mb-1">
+                                    {% set total_hours = namespace(value=0) %}
+                                    {% for day_classes in timetable_by_day.values() %}
+                                        {% for class in day_classes %}
+                                            {% set hours = ((class.end_time.hour * 60 + class.end_time.minute) - (class.start_time.hour * 60 + class.start_time.minute)) / 60 %}
+                                            {% set total_hours.value = total_hours.value + hours %}
+                                        {% endfor %}
+                                    {% endfor %}
+                                    {{ "%.1f"|format(total_hours.value) }}h
+                                </h3>
+                                <p class="text-muted mb-0">Teaching Hours</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <h3 class="text-info mb-1">
+                                    {% set active_days = [] %}
+                                    {% for day, classes in timetable_by_day.items() %}
+                                        {% if classes %}
+                                            {% set _ = active_days.append(day) %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {{ active_days|length }}
+                                </h3>
+                                <p class="text-muted mb-0">Active Days</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3">
+                                <a href="{{ url_for('lecturer.create_timetable') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i>Add New Class
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Deletion</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete this class from your timetable?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timetable-table td, .timetable-table th {
+    vertical-align: middle;
+    padding: 1rem;
+}
+
+.class-card {
+    background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+    border-left: 4px solid #667eea;
+    transition: all 0.3s ease;
+}
+
+.class-card:hover {
+    background: linear-gradient(135deg, #667eea25 0%, #764ba225 100%);
+    transform: translateX(5px);
+}
+</style>
+
+<script>
+function deleteClass(timetableId) {
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const form = document.getElementById('deleteForm');
+    form.action = `/lecturer/timetable/delete/${timetableId}`;
+    modal.show();
+}
+</script>
+{% endblock %}

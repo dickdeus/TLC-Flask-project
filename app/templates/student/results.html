@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}My Results{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">My Results</h2>
+                    <p class="text-muted mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Academic Performance Overview
+                    </p>
+                </div>
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon-large bg-primary bg-opacity-10 mx-auto mb-3">
+                        <i class="fas fa-calculator text-primary"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">{{ "%.1f"|format(average_score) }}%</h3>
+                    <p class="text-muted mb-0">Average Score</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon-large bg-success bg-opacity-10 mx-auto mb-3">
+                        <i class="fas fa-check-circle text-success"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold text-success">{{ passed }}</h3>
+                    <p class="text-muted mb-0">Passed Subjects</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon-large bg-danger bg-opacity-10 mx-auto mb-3">
+                        <i class="fas fa-times-circle text-danger"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold text-danger">{{ failed }}</h3>
+                    <p class="text-muted mb-0">Failed Subjects</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon-large bg-info bg-opacity-10 mx-auto mb-3">
+                        <i class="fas fa-clipboard-list text-info"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">{{ total_results }}</h3>
+                    <p class="text-muted mb-0">Total Results</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grade Distribution -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Grade Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% set grade_counts = {'A': 0, 'B': 0, 'C': 0, 'D': 0, 'F': 0} %}
+                    {% for semester_key, results_list in results_by_semester.items() %}
+                        {% for result in results_list %}
+                            {% if result.grade in grade_counts %}
+                                {% set _ = grade_counts.update({result.grade: grade_counts[result.grade] + 1}) %}
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+
+                    <div class="row g-3">
+                        <div class="col">
+                            <div class="text-center p-3 bg-success bg-opacity-10 rounded">
+                                <h3 class="mb-0 text-success">{{ grade_counts['A'] }}</h3>
+                                <p class="mb-0 small text-muted">Grade A</p>
+                                <small class="text-muted">(70-100)</small>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="text-center p-3 bg-info bg-opacity-10 rounded">
+                                <h3 class="mb-0 text-info">{{ grade_counts['B'] }}</h3>
+                                <p class="mb-0 small text-muted">Grade B</p>
+                                <small class="text-muted">(60-69)</small>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="text-center p-3 bg-primary bg-opacity-10 rounded">
+                                <h3 class="mb-0 text-primary">{{ grade_counts['C'] }}</h3>
+                                <p class="mb-0 small text-muted">Grade C</p>
+                                <small class="text-muted">(50-59)</small>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="text-center p-3 bg-warning bg-opacity-10 rounded">
+                                <h3 class="mb-0 text-warning">{{ grade_counts['D'] }}</h3>
+                                <p class="mb-0 small text-muted">Grade D</p>
+                                <small class="text-muted">(40-49)</small>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="text-center p-3 bg-danger bg-opacity-10 rounded">
+                                <h3 class="mb-0 text-danger">{{ grade_counts['F'] }}</h3>
+                                <p class="mb-0 small text-muted">Grade F</p>
+                                <small class="text-muted">(0-39)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results by Semester -->
+    {% if results_by_semester %}
+        {% for semester_key, results_list in results_by_semester.items() %}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-calendar-alt me-2"></i>{{ semester_key }}
+                            </h5>
+                            {% set semester_avg = (results_list | sum(attribute='score') / results_list | length) if results_list else 0 %}
+                            <span class="badge {% if semester_avg >= 70 %}bg-success{% elif semester_avg >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                                Average: {{ "%.1f"|format(semester_avg) }}%
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 5%;">#</th>
+                                        <th style="width: 35%;">Subject</th>
+                                        <th style="width: 15%;">Code</th>
+                                        <th style="width: 10%;">Score</th>
+                                        <th style="width: 10%;">Grade</th>
+                                        <th style="width: 15%;">Exam Date</th>
+                                        <th style="width: 10%;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in results_list %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td>
+                                            <strong>{{ result.subject.subject_name }}</strong>
+                                            {% if result.subject.credits %}
+                                            <br><small class="text-muted">{{ result.subject.credits }} Credits</small>
+                                            {% endif %}
+                                        </td>
+                                        <td><span class="badge bg-secondary">{{ result.subject.subject_code }}</span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <strong class="me-2">{{ result.score }}</strong>
+                                                <div class="progress flex-grow-1" style="height: 8px; width: 50px;">
+                                                    <div class="progress-bar 
+                                                        {% if result.score >= 70 %}bg-success
+                                                        {% elif result.score >= 50 %}bg-warning
+                                                        {% else %}bg-danger{% endif %}" 
+                                                        style="width: {{ result.score }}%">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-lg
+                                                {% if result.grade == 'A' %}bg-success
+                                                {% elif result.grade == 'B' %}bg-info
+                                                {% elif result.grade == 'C' %}bg-primary
+                                                {% elif result.grade == 'D' %}bg-warning
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ result.grade }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if result.exam_date %}
+                                                <i class="fas fa-calendar me-1"></i>{{ result.exam_date.strftime('%d %b %Y') }}
+                                            {% else %}
+                                                <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if result.grade in ['A', 'B', 'C', 'D'] %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check me-1"></i>Passed
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-times me-1"></i>Failed
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-clipboard-list fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">No Results Available</h4>
+                        <p class="text-muted">Your exam results will appear here once they are published by your lecturers.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.stat-icon-large {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+}
+
+.badge-lg {
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+}
+</style>
+{% endblock %}

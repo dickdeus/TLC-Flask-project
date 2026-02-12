@@ -1,0 +1,83 @@
+<!-- 1. payment_new_select_student.html -->
+<!-- Step 1: Select student for new payment -->
+{% extends "base.html" %}
+
+{% block title %}New Payment - Select Student{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2><i class="fas fa-money-bill-wave"></i> Record New Payment</h2>
+        <p class="text-muted">Step 1: Select a student</p>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Search Student</label>
+                <input type="text" id="studentSearch" class="form-control"
+                       placeholder="Enter student ID or name..." autofocus>
+            </div>
+
+            <div id="searchResults" class="mt-3"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let searchTimeout;
+
+document.getElementById('studentSearch').addEventListener('input', function () {
+    clearTimeout(searchTimeout);
+    const query = this.value.trim();
+
+    if (query.length < 2) {
+        document.getElementById('searchResults').innerHTML = '';
+        return;
+    }
+
+    searchTimeout = setTimeout(() => {
+        fetch(`{{ url_for('payment.api_search_students') }}?q=${encodeURIComponent(query)}`)
+            .then(res => res.json())
+            .then(data => {
+                const resultsDiv = document.getElementById('searchResults');
+
+                if (!data.students || data.students.length === 0) {
+                    resultsDiv.innerHTML = '<p class="text-muted">No students found</p>';
+                    return;
+                }
+
+                let html = '<div class="list-group">';
+
+                data.students.forEach(student => {
+                    const paymentUrl =
+                        "{{ url_for('payment.payment_create', student_id='PLACEHOLDER') }}"
+                        .replace('PLACEHOLDER', student.student_id);
+
+                    html += `
+                        <a href="${paymentUrl}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">${student.full_name}</h6>
+                                <small>Balance: TZS ${student.balance.toLocaleString()}</small>
+                            </div>
+                            <small class="text-muted">
+                                ${student.student_id} - ${student.program || 'No Program'}
+                            </small>
+                        </a>
+                    `;
+                });
+
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('searchResults').innerHTML =
+                    '<div class="alert alert-danger">Error searching students</div>';
+            });
+    }, 300);
+});
+</script>
+
+
+{% endblock %}

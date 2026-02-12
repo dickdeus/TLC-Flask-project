@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.full_name }} - Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Student Details</h2>
+                    <p class="text-muted mb-0">
+                        {% if program %}
+                            <i class="fas fa-graduation-cap me-2"></i>{{ program.program_name }}
+                        {% endif %}
+                    </p>
+                </div>
+                <a href="{{ url_for('lecturer.students') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Students
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Student Profile Card -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="avatar-large mb-3">
+                        {{ student.full_name[0].upper() }}
+                    </div>
+                    <h4 class="mb-1">{{ student.full_name }}</h4>
+                    <p class="text-muted mb-3">{{ student.student_id }}</p>
+                    
+                    <div class="row g-3 text-start">
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                <strong>Email:</strong>
+                                <span class="text-muted d-block ms-4">{{ student.email }}</span>
+                            </div>
+                        </div>
+                        
+                        {% if student.phone %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-phone text-primary me-2"></i>
+                                <strong>Phone:</strong>
+                                <span class="text-muted d-block ms-4">{{ student.phone }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if student.gender %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-user text-primary me-2"></i>
+                                <strong>Gender:</strong>
+                                <span class="text-muted d-block ms-4">{{ student.gender }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if student.dob %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-birthday-cake text-primary me-2"></i>
+                                <strong>Date of Birth:</strong>
+                                <span class="text-muted d-block ms-4">{{ student.dob.strftime('%d %B %Y') }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if student.year_of_study %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-layer-group text-primary me-2"></i>
+                                <strong>Year of Study:</strong>
+                                <span class="text-muted d-block ms-4">Year {{ student.year_of_study }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if student.admission_date %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-calendar-check text-primary me-2"></i>
+                                <strong>Admission Date:</strong>
+                                <span class="text-muted d-block ms-4">{{ student.admission_date.strftime('%d %B %Y') }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if student.status %}
+                        <div class="col-12">
+                            <div class="info-item">
+                                <i class="fas fa-check-circle text-primary me-2"></i>
+                                <strong>Status:</strong>
+                                <span class="badge bg-success ms-2">{{ student.status|title }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance & Enrollments -->
+        <div class="col-lg-8">
+            <!-- Statistics Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <p class="text-muted mb-1">Enrolled Subjects</p>
+                                    <h3 class="mb-0">{{ enrollments|length }}</h3>
+                                </div>
+                                <div class="bg-primary bg-opacity-10 p-3 rounded">
+                                    <i class="fas fa-book text-primary fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <p class="text-muted mb-1">Results Recorded</p>
+                                    <h3 class="mb-0">{{ results|length }}</h3>
+                                </div>
+                                <div class="bg-success bg-opacity-10 p-3 rounded">
+                                    <i class="fas fa-chart-line text-success fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <p class="text-muted mb-1">Average Score</p>
+                                    <h3 class="mb-0">
+                                        {% if avg_score > 0 %}
+                                            {{ "%.1f"|format(avg_score) }}%
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </h3>
+                                </div>
+                                <div class="{% if avg_score >= 70 %}bg-success{% elif avg_score >= 50 %}bg-warning{% else %}bg-danger{% endif %} bg-opacity-10 p-3 rounded">
+                                    <i class="fas fa-star {% if avg_score >= 70 %}text-success{% elif avg_score >= 50 %}text-warning{% else %}text-danger{% endif %} fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enrolled Subjects -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light py-3">
+                    <h5 class="mb-0"><i class="fas fa-book-open me-2"></i>Enrolled Subjects</h5>
+                </div>
+                <div class="card-body">
+                    {% if enrollments %}
+                        <div class="list-group list-group-flush">
+                            {% for enrollment in enrollments %}
+                            <div class="list-group-item px-0 border-bottom">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ enrollment.subject.subject_name }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-code me-1"></i>{{ enrollment.subject.subject_code }}
+                                            {% if enrollment.subject.credits %}
+                                            <i class="fas fa-star ms-2 me-1"></i>{{ enrollment.subject.credits }} Credits
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{% if enrollment.status == 'enrolled' %}success{% elif enrollment.status == 'completed' %}primary{% else %}secondary{% endif %}">
+                                        {{ enrollment.status|title }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-3">No enrolled subjects</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light py-3">
+                    <h5 class="mb-0"><i class="fas fa-poll me-2"></i>Exam Results</h5>
+                </div>
+                <div class="card-body">
+                    {% if results %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>Exam Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in results %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ result.subject.subject_name }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ result.subject.subject_code }}</small>
+                                        </td>
+                                        <td>
+                                            <strong>{{ result.score }}</strong>/100
+                                        </td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if result.grade == 'A' %}bg-success
+                                                {% elif result.grade == 'B' %}bg-info
+                                                {% elif result.grade == 'C' %}bg-primary
+                                                {% elif result.grade == 'D' %}bg-warning
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ result.grade }}
+                                            </span>
+                                        </td>
+                                        <td>{{ result.exam_date.strftime('%d %b %Y') if result.exam_date else 'N/A' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No results recorded yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-large {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 0 auto;
+}
+
+.info-item {
+    padding: 0.75rem 0;
+}
+
+.info-item i {
+    width: 20px;
+}
+</style>
+{% endblock %}

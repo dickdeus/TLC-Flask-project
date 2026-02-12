@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Dashboard - Super Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-chart-line"></i> Financial Dashboard</h2>
+            <p class="text-muted">Complete overview of payments, invoices, and collections</p>
+        </div>
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('super_admin.invoices') }}" class="btn btn-primary">
+                <i class="fas fa-file-invoice"></i> Invoices
+            </a>
+            <a href="{{ url_for('super_admin.make_payment', student_id=student.student_id) }}" class="btn btn-success">
+                <i class="fas fa-receipt"></i> make payments
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Actions Bar -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <button class="btn btn-primary btn-lg w-100" data-bs-toggle="modal" data-bs-target="#bulkInvoiceModal">
+                        <i class="fas fa-file-invoice-dollar"></i> Bulk Generate Invoices
+                    </button>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <button class="btn btn-success btn-lg w-100" data-bs-toggle="modal" data-bs-target="#quickPaymentModal">
+                        <i class="fas fa-money-bill-wave"></i> Quick Record Payment
+                    </button>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('super_admin.payments_dashboard') }}" class="btn btn-info btn-lg w-100">
+                        <i class="fas fa-list"></i> View All Payments
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('super_admin.invoices') }}" class="btn btn-warning btn-lg w-100">
+                        <i class="fas fa-exclamation-triangle"></i> View All Invoices
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Period Filter -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form method="GET" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Quick Period</label>
+                    <select name="period" class="form-select" onchange="this.form.submit()">
+                        <option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option>
+                        <option value="today" {% if period == 'today' %}selected{% endif %}>Today</option>
+                        <option value="week" {% if period == 'week' %}selected{% endif %}>Last 7 Days</option>
+                        <option value="month" {% if period == 'month' %}selected{% endif %}>Last 30 Days</option>
+                        <option value="year" {% if period == 'year' %}selected{% endif %}>Last Year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="from_date" class="form-control" value="{{ from_date or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="to_date" class="form-control" value="{{ to_date or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter"></i> Apply Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Overall Financial Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Expected Revenue
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(summary.overall.total) }}
+                            </div>
+                            <small class="text-muted">{{ summary.overall.count }} invoices</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Collected
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(summary.overall.paid) }}
+                            </div>
+                            <small class="text-muted">{{ payment_count }} transactions</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Outstanding Balance
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                TZS {{ "{:,.2f}".format(summary.overall.balance) }}
+                            </div>
+                            <small class="text-muted">{{ students_with_balance }} students</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Collection Rate
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ "%.1f"|format(collection_rate) }}%
+                            </div>
+                            <div class="progress mt-2" style="height: 5px;">
+                                <div class="progress-bar bg-info" role="progressbar" 
+                                     style="width: {{ collection_rate }}%"></div>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-pie fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fee Type Breakdown -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Fees</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <h5>TZS {{ "{:,.2f}".format(summary.academic.total) }}</h5>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Collected:</small>
+                        <h6 class="text-success">TZS {{ "{:,.2f}".format(summary.academic.paid) }}</h6>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Outstanding:</small>
+                        <h6 class="text-danger">TZS {{ "{:,.2f}".format(summary.academic.balance) }}</h6>
+                    </div>
+                    <div class="progress mt-3" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (summary.academic.paid / summary.academic.total * 100) if summary.academic.total > 0 else 0 }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f"|format((summary.academic.paid / summary.academic.total * 100) if summary.academic.total > 0 else 0) }}% collected</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-bed"></i> Hostel Fees</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <h5>TZS {{ "{:,.2f}".format(summary.hostel.total) }}</h5>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Collected:</small>
+                        <h6 class="text-success">TZS {{ "{:,.2f}".format(summary.hostel.paid) }}</h6>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Outstanding:</small>
+                        <h6 class="text-danger">TZS {{ "{:,.2f}".format(summary.hostel.balance) }}</h6>
+                    </div>
+                    <div class="progress mt-3" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (summary.hostel.paid / summary.hostel.total * 100) if summary.hostel.total > 0 else 0 }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f"|format((summary.hostel.paid / summary.hostel.total * 100) if summary.hostel.total > 0 else 0) }}% collected</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0"><i class="fas fa-ellipsis-h"></i> Other Fees</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <h5>TZS {{ "{:,.2f}".format(summary.other.total) }}</h5>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Collected:</small>
+                        <h6 class="text-success">TZS {{ "{:,.2f}".format(summary.other.paid) }}</h6>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Outstanding:</small>
+                        <h6 class="text-danger">TZS {{ "{:,.2f}".format(summary.other.balance) }}</h6>
+                    </div>
+                    <div class="progress mt-3" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (summary.other.paid / summary.other.total * 100) if summary.other.total > 0 else 0 }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f"|format((summary.other.paid / summary.other.total * 100) if summary.other.total > 0 else 0) }}% collected</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Status & Payment Methods -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-file-invoice"></i> Invoice Status Breakdown</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="p-3 bg-danger-subtle rounded">
+                                <h3 class="mb-0">{{ invoice_stats.unpaid.count }}</h3>
+                                <small class="text-muted">Unpaid</small>
+                                <p class="mb-0 mt-2"><small>TZS {{ "{:,.0f}".format(invoice_stats.unpaid.amount) }}</small></p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-warning-subtle rounded">
+                                <h3 class="mb-0">{{ invoice_stats.partial.count }}</h3>
+                                <small class="text-muted">Partial</small>
+                                <p class="mb-0 mt-2"><small>TZS {{ "{:,.0f}".format(invoice_stats.partial.amount) }}</small></p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-success-subtle rounded">
+                                <h3 class="mb-0">{{ invoice_stats.paid.count }}</h3>
+                                <small class="text-muted">Paid</small>
+                                <p class="mb-0 mt-2"><small>TZS {{ "{:,.0f}".format(invoice_stats.paid.amount) }}</small></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-credit-card"></i> Payment Methods</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th class="text-center">Count</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for method in payment_methods %}
+                            <tr>
+                                <td>{{ method.payment_method.replace('_', ' ').title() if method.payment_method else 'Not Specified' }}</td>
+                                <td class="text-center">{{ method.count }}</td>
+                                <td class="text-end">TZS {{ "{:,.2f}".format(method.total or 0) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">No payment data</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Recent Payments</h6>
+                    <a href="{{ url_for('super_admin.payments_dashboard') }}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_payments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Amount</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in recent_payments %}
+                                <tr>
+                                    <td>
+                                        <small>{{ payment.student.full_name }}</small><br>
+                                        <small class="text-muted">{{ payment.student.student_id }}</small>
+                                    </td>
+                                    <td><strong class="text-success">TZS {{ "{:,.0f}".format(payment.amount) }}</strong></td>
+                                    <td><small>{{ payment.payment_date.strftime('%Y-%m-%d') }}</small></td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if payment.status == 'completed' else 'warning' }}">
+                                            {{ payment.status.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted p-4">No recent payments</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-file-invoice"></i> Recent Invoices</h6>
+                    <a href="{{ url_for('super_admin.invoices') }}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_invoices %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Student</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in recent_invoices %}
+                                <tr>
+                                    <td><small><code>{{ invoice.invoice_number }}</code></small></td>
+                                    <td>
+                                        <small>{{ invoice.student.full_name }}</small><br>
+                                        <small class="text-muted">{{ invoice.invoice_type.title() }}</small>
+                                    </td>
+                                    <td><strong>TZS {{ "{:,.0f}".format(invoice.total_amount) }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if invoice.status == 'paid' else ('warning' if invoice.status == 'partial' else 'danger') }}">
+                                            {{ invoice.status.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted p-4">No recent invoices</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Debtors -->
+    <div class="card shadow mb-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-user-minus"></i> Top 10 Students with Highest Outstanding Balance</h6>
+        </div>
+        <div class="card-body p-0">
+            {% if top_debtors %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Program</th>
+                            <th class="text-end">Outstanding Balance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in top_debtors %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><code>{{ student.student_id }}</code></td>
+                            <td>{{ student.full_name }}</td>
+                            <td><small>{{ student.program.program_name if student.program else 'N/A' }}</small></td>
+                            <td class="text-end"><strong class="text-danger">TZS {{ "{:,.2f}".format(student.balance) }}</strong></td>
+                            <td>
+                                <a href="{{ url_for('payment.student_payments', student_id=student.student_id) }}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-center text-muted p-4">All students have cleared their balances! 🎉</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modals would go here (bulk invoice, quick payment, etc.) -->
+
+<style>
+.border-left-primary {
+    border-left: 4px solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 4px solid #1cc88a !important;
+}
+.border-left-info {
+    border-left: 4px solid #36b9cc !important;
+}
+.border-left-warning {
+    border-left: 4px solid #f6c23e !important;
+}
+.bg-danger-subtle {
+    background-color: #f8d7da !important;
+}
+.bg-warning-subtle {
+    background-color: #fff3cd !important;
+}
+.bg-success-subtle {
+    background-color: #d1e7dd !important;
+}
+</style>
+{% endblock %}

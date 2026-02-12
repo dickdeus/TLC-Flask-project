@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Programs - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2 class="mb-0">Programs</h2>
+            <p class="text-muted">Manage academic programs</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{{ url_for('program.add_program') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add Program
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="GET" action="{{ url_for('program.programs') }}">
+                <div class="input-group">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search by program name or department..." 
+                           value="{{ search }}">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                    {% if search %}
+                    <a href="{{ url_for('program.programs') }}" class="btn btn-outline-danger">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex gap-2 justify-content-end align-items-center">
+                <span class="badge bg-primary">
+                    <i class="fas fa-calendar-alt me-1"></i>Long Courses (Years)
+                </span>
+                <span class="badge bg-info">
+                    <i class="fas fa-clock me-1"></i>Short Courses (Months)
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Programs Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if program_stats %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 5%;">Type</th>
+                            <th style="width: 25%;">Program Name</th>
+                            <th style="width: 15%;">Department</th>
+                            <th style="width: 15%;">Duration</th>
+                            <th style="width: 15%;">Program Fee</th>
+                            <th style="width: 8%;">Students</th>
+                            <th style="width: 8%;">Subjects</th>
+                            <th style="width: 9%;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in program_stats %}
+                        <tr>
+                            <!-- Course Type Badge -->
+                            <td>
+                                {% if stat.program.duration_years and stat.program.duration_years > 0 %}
+                                    <span class="badge bg-primary" title="Long Course">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-info" title="Short Course">
+                                        <i class="fas fa-clock"></i>
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Program Name -->
+                            <td>
+                                <strong>{{ stat.program.program_name }}</strong>
+                                {% if stat.program.description %}
+                                <br><small class="text-muted">{{ stat.program.description[:50] }}{% if stat.program.description|length > 50 %}...{% endif %}</small>
+                                {% endif %}
+                            </td>
+
+                            <!-- Department -->
+                            <td>{{ stat.program.department or 'N/A' }}</td>
+
+                            <!-- Duration - Enhanced Display -->
+                            <td>
+                                {% if stat.program.duration_years and stat.program.duration_years > 0 %}
+                                    <!-- Long Course -->
+                                    <div class="d-flex align-items-center">
+                                        <div class="duration-badge bg-primary bg-opacity-10 text-primary">
+                                            <i class="fas fa-calendar-alt me-1"></i>
+                                            <strong>{{ stat.program.duration_years }}</strong>
+                                            <small>{{ 'year' if stat.program.duration_years == 1 else 'years' }}</small>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Long Course</small>
+                                {% elif stat.program.duration_months and stat.program.duration_months > 0 %}
+                                    <!-- Short Course -->
+                                    <div class="d-flex align-items-center">
+                                        <div class="duration-badge bg-info bg-opacity-10 text-info">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <strong>{{ stat.program.duration_months }}</strong>
+                                            <small>{{ 'month' if stat.program.duration_months == 1 else 'months' }}</small>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Short Course</small>
+                                {% else %}
+                                    <span class="text-muted">Not Set</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Program Fee -->
+                            <td>
+                                <strong class="text-success">
+                                    TZS {{ "{:,.0f}".format(stat.program.amount or 0) }}
+                                </strong>
+                            </td>
+
+                            <!-- Students Count -->
+                            <td class="text-center">
+                                <span class="badge bg-info rounded-pill">
+                                    {{ stat.student_count }}
+                                </span>
+                            </td>
+
+                            <!-- Subjects Count -->
+                            <td class="text-center">
+                                <span class="badge bg-success rounded-pill">
+                                    {{ stat.subject_count }}
+                                </span>
+                            </td>
+
+                            <!-- Actions -->
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('program.program_detail', id=stat.program.id) }}" 
+                                       class="btn btn-sm btn-outline-primary" 
+                                       title="View Details"
+                                       data-bs-toggle="tooltip">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('program.manage_program_subjects', id=stat.program.id) }}" 
+                                       class="btn btn-sm btn-outline-info" 
+                                       title="Manage Subjects"
+                                       data-bs-toggle="tooltip">
+                                        <i class="fas fa-book"></i>
+                                    </a>
+                                    <a href="{{ url_for('program.edit_program', id=stat.program.id) }}" 
+                                       class="btn btn-sm btn-outline-warning" 
+                                       title="Edit"
+                                       data-bs-toggle="tooltip">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary Statistics -->
+            <div class="row mt-4 g-3">
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-graduation-cap fa-2x text-primary mb-2"></i>
+                            <h4 class="mb-0">{{ program_stats|length }}</h4>
+                            <small class="text-muted">Total Programs</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                            {% set long_courses = program_stats|selectattr('program.duration_years', 'greaterthan', 0)|list|length %}
+                            <h4 class="mb-0">{{ long_courses }}</h4>
+                            <small class="text-muted">Long Courses</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                            {% set short_courses = program_stats|length - long_courses %}
+                            <h4 class="mb-0">{{ short_courses }}</h4>
+                            <small class="text-muted">Short Courses</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-users fa-2x text-success mb-2"></i>
+                            {% set total_students = program_stats|sum(attribute='student_count') %}
+                            <h4 class="mb-0">{{ total_students }}</h4>
+                            <small class="text-muted">Total Students</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            {% if programs.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if not programs.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('program.programs', page=programs.prev_num, search=search) }}">
+                            Previous
+                        </a>
+                    </li>
+                    
+                    {% for page_num in programs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == programs.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('program.programs', page=page_num, search=search) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <li class="page-item {% if not programs.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('program.programs', page=programs.next_num, search=search) }}">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No programs found.</p>
+                <a href="{{ url_for('program.add_program') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Your First Program
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.duration-badge {
+    padding: 8px 12px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+}
+
+.duration-badge strong {
+    font-size: 1.1rem;
+}
+
+.duration-badge small {
+    font-size: 0.75rem;
+}
+
+.table tbody tr {
+    transition: all 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: scale(1.01);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.badge {
+    font-weight: 500;
+}
+
+.btn-group .btn {
+    transition: all 0.2s ease;
+}
+
+.btn-group .btn:hover {
+    transform: translateY(-2px);
+}
+</style>
+
+<script>
+// Initialize Bootstrap tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Add Program - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Header -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.programs') }}">Programs</a></li>
+                    <li class="breadcrumb-item active">Add Program</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Add New Program</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('program.add_program') }}" id="programForm">
+                        <!-- Program Name -->
+                        <div class="mb-3">
+                            <label for="program_name" class="form-label">
+                                Program Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="program_name" 
+                                   name="program_name" required
+                                   placeholder="e.g., Bachelor of Computer Science">
+                            <small class="form-text text-muted">
+                                Enter the full program name
+                            </small>
+                        </div>
+
+                        <!-- Department -->
+                        <div class="mb-3">
+                            <label for="department" class="form-label">Department</label>
+                            <select class="form-select" id="department" name="department_id" required>
+                                <option value="">Select Department</option>
+
+                                {% for dept in departments %}
+                                <option value="{{ dept.department_id }}"
+                                    {% if lecturer and lecturer.department_id == dept.department_id %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Duration Type Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Program Duration Type <span class="text-danger">*</span>
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="duration_type" 
+                                       id="duration_years_radio" value="years" checked>
+                                <label class="btn btn-outline-primary" for="duration_years_radio">
+                                    <i class="fas fa-calendar-alt me-1"></i>Years (Long Courses)
+                                </label>
+                                
+                                <input type="radio" class="btn-check" name="duration_type" 
+                                       id="duration_months_radio" value="months">
+                                <label class="btn btn-outline-primary" for="duration_months_radio">
+                                    <i class="fas fa-clock me-1"></i>Months (Short Courses)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Duration Input (Dynamic) -->
+                        <div class="mb-3">
+                            <!-- Years Input -->
+                            <div id="years_input_group">
+                                <label for="duration_years" class="form-label">
+                                    Duration (Years) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_years" 
+                                       name="duration_years" min="1" max="10" value="1"
+                                       placeholder="e.g., 4">
+                                <small class="form-text text-muted">
+                                    Enter the number of years (1-10)
+                                </small>
+                            </div>
+
+                            <!-- Months Input (Hidden by default) -->
+                            <div id="months_input_group" style="display: none;">
+                                <label for="duration_months" class="form-label">
+                                    Duration (Months) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_months" 
+                                       name="duration_months" min="1" max="36" value="0"
+                                       placeholder="e.g., 6">
+                                <small class="form-text text-muted">
+                                    Enter the number of months (1-36)
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Program Amount/Fee -->
+                        <div class="mb-3">
+                            <label for="amount_id" class="form-label">
+                                Program Fee/Tuition <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text">TZS</span>
+                                <select class="form-select" id="amount_id" name="amount_id" required>
+                                    <option value="" disabled selected>Select amount</option>
+                                    {% for a in all_amounts %}
+                                        <option value="{{ a.id }}">
+                                            {{ "{:,.2f}".format(a.amount) }}
+                                            {% if a.description %} — {{ a.description }}{% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <small class="form-text text-muted">
+                                Select the total tuition fee for the entire program
+                            </small>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" 
+                                      rows="4" placeholder="Enter program description (optional)"></textarea>
+                            <small class="form-text text-muted">
+                                Provide additional information about the program
+                            </small>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('program.programs') }}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Program
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Section -->
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-info-circle text-info"></i> Tips</h6>
+                    <ul class="mb-0 small">
+                        <li>Program names should be unique and descriptive</li>
+                        <li><strong>Long courses:</strong> Select "Years" for programs lasting 1+ years (e.g., Bachelor's degrees)</li>
+                        <li><strong>Short courses:</strong> Select "Months" for programs lasting less than a year (e.g., Certificate programs)</li>
+                        <li>Program fee should be the total cost for the entire duration</li>
+                        <li>You can add subjects to the program after creating it</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('programForm');
+    const yearsRadio = document.getElementById('duration_years_radio');
+    const monthsRadio = document.getElementById('duration_months_radio');
+    const yearsInput = document.getElementById('years_input_group');
+    const monthsInput = document.getElementById('months_input_group');
+    const yearsField = document.getElementById('duration_years');
+    const monthsField = document.getElementById('duration_months');
+    
+    // Function to toggle duration inputs
+    function toggleDurationInputs() {
+        if (yearsRadio.checked) {
+            // Show years, hide months
+            yearsInput.style.display = 'block';
+            monthsInput.style.display = 'none';
+            
+            // Set required and values
+            yearsField.required = true;
+            yearsField.disabled = false;
+            if (!yearsField.value || yearsField.value === '0') {
+                yearsField.value = '1';
+            }
+            
+            monthsField.required = false;
+            monthsField.disabled = true;
+            monthsField.value = '0';
+        } else {
+            // Show months, hide years
+            yearsInput.style.display = 'none';
+            monthsInput.style.display = 'block';
+            
+            // Set required and values
+            yearsField.required = false;
+            yearsField.disabled = true;
+            yearsField.value = '0';
+            
+            monthsField.required = true;
+            monthsField.disabled = false;
+            if (!monthsField.value || monthsField.value === '0') {
+                monthsField.value = '6';
+            }
+        }
+    }
+    
+    // Add event listeners
+    yearsRadio.addEventListener('change', toggleDurationInputs);
+    monthsRadio.addEventListener('change', toggleDurationInputs);
+    
+    // Initialize on page load
+    toggleDurationInputs();
+    
+    // Form submission - Re-enable all fields before submit
+    form.addEventListener('submit', function(e) {
+        // Re-enable all fields so they submit
+        yearsField.disabled = false;
+        monthsField.disabled = false;
+        
+        const years = parseInt(yearsField.value) || 0;
+        const months = parseInt(monthsField.value) || 0;
+        
+        // Validation
+        if (years === 0 && months === 0) {
+            e.preventDefault();
+            alert('Please enter a valid program duration (years or months).');
+            toggleDurationInputs(); // Reset disabled states
+            return false;
+        }
+        
+        // Check amount selection
+        const amountSelect = document.getElementById('amount_id');
+        if (!amountSelect.value) {
+            e.preventDefault();
+            alert('Please select a program fee.');
+            toggleDurationInputs(); // Reset disabled states
+            return false;
+        }
+        
+        // Allow form to submit
+        console.log('Form submitting with:', {
+            years: years,
+            months: months,
+            amount_id: amountSelect.value
+        });
+        
+        return true;
+    });
+});
+</script>
+
+<style>
+.btn-group .btn-check:checked + .btn {
+    background-color: #0d6efd;
+    color: white;
+}
+</style>
+{% endblock %}

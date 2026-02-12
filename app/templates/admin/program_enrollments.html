@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Program Enrollments - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Program Enrollment Management</h2>
+            <p class="text-muted">Enroll students in programs (all program subjects)</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.add_program_enrollment') }}" class="btn btn-primary me-2">
+                <i class="fas fa-plus"></i> New Program Enrollment
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('super_admin.program_enrollments') }}" class="row g-3">
+                <div class="col-md-5">
+                    <label for="program" class="form-label">Program</label>
+                    <select name="program" id="program" class="form-select">
+                        <option value="">All Programs</option>
+                        {% for program in programs %}
+                        <option value="{{ program.id }}" 
+                                {% if selected_program == program.id %}selected{% endif %}>
+                            {{ program.program_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search"></i> Filter
+                    </button>
+                    <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Enrollments Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> All Program Enrollments ({{ enrollments.total }})
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            {% if enrollments.items %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Program</th>
+                            <th>Subjects Enrolled</th>
+                            <th>Enrollment Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments.items %}
+                        <tr>
+                            <td><code>{{ enrollment.student_id }}</code></td>
+                            <td><strong>{{ enrollment.full_name }}</strong></td>
+                            <td>{{ enrollment.program_name }}</td>
+                            <td>
+                                <span class="badge bg-success">{{ enrollment.subject_count }} Subjects</span>
+                            </td>
+                            <td>
+                                {% if enrollment.enrollment_date %}
+                                    {{ enrollment.enrollment_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('super_admin.view_program_enrollment_details',
+                                                        student_id=enrollment.student_pk,
+                                                        program_id=enrollment.program_id) }}"
+                                    class="btn btn-sm btn-info" title="View Details">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+
+                                    {% if current_user.role == 'super_admin' %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteModal{{ loop.index }}"
+                                                title="Remove Program Enrollment">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Delete Modal -->
+                                <div class="modal fade" id="deleteModal{{ loop.index }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title">Confirm Remove Program Enrollment</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Are you sure you want to remove this program enrollment?</p>
+                                                <ul class="list-unstyled">
+                                                    <li><strong>Student:</strong> {{ enrollment.full_name }}</li>
+                                                    <li><strong>Program:</strong> {{ enrollment.program_name }}</li>
+                                                    <li><strong>Subjects:</strong> {{ enrollment.subject_count }}</li>
+                                                </ul>
+                                                <div class="alert alert-warning">
+                                                    <i class="fas fa-exclamation-triangle"></i>
+                                                    This will remove the student from all {{ enrollment.subject_count }} subjects in this program!
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <form method="POST" action="{{ url_for('super_admin.delete_program_enrollment', student_id=enrollment.student_pk, program_id=enrollment.program_id) }}" style="display: inline;">
+                                                    <button type="submit" class="btn btn-danger">Remove Enrollment</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if enrollments.pages > 1 %}
+            <div class="card-footer">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if enrollments.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.program_enrollments', page=enrollments.prev_num, program=selected_program) }}">
+                                Previous
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Previous</span>
+                        </li>
+                        {% endif %}
+
+                        {% for page_num in enrollments.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {% if page_num == enrollments.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('super_admin.program_enrollments', page=page_num, program=selected_program) }}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if enrollments.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.program_enrollments', page=enrollments.next_num, program=selected_program) }}">
+                                Next
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Next</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+            {% else %}
+            <!-- Empty State -->
+            <div class="p-5 text-center">
+                <i class="fas fa-graduation-cap fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted mb-3">No Program Enrollments Found</h5>
+                <p class="text-muted mb-4">
+                    {% if selected_program %}
+                        No enrollments found for the selected program.
+                    {% else %}
+                        Start by enrolling students in programs.
+                    {% endif %}
+                </p>
+                {% if not selected_program %}
+                <a href="{{ url_for('super_admin.add_program_enrollment') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Create First Enrollment
+                </a>
+                {% else %}
+                <a href="{{ url_for('super_admin.program_enrollments') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear Filter
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

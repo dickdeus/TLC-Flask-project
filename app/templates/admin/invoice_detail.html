@@ -1,0 +1,78 @@
+<!-- ============================================ -->
+<!-- 13. admin/invoice_detail.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+
+{% block title %}Invoice #{{ invoice.invoice_id }} - TLC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Invoice Details</h2>
+        <div>
+            <button onclick="window.print()" class="btn btn-success">
+                <i class="fas fa-print"></i> Print
+            </button>
+            <a href="{{ url_for('admin.invoices') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h4>Invoice #{{ invoice.invoice_id }}</h4>
+                    <p class="text-muted">Issue Date: {{ invoice.issue_date.strftime('%Y-%m-%d') }}</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <h5>Status: 
+                        <span class="badge 
+                            {% if invoice.status == 'paid' %}bg-success
+                            {% elif invoice.status == 'partial' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ invoice.status|title }}
+                        </span>
+                    </h5>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h6>Student Information:</h6>
+                    <p>
+                        <strong>Name:</strong> {{ invoice.student.full_name }}<br>
+                        <strong>Reg Number:</strong> {{ invoice.student.reg_number }}<br>
+                        <strong>Program:</strong> {{ invoice.student.program.program_name if invoice.student.program else 'N/A' }}
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <h6>Invoice Information:</h6>
+                    <p>
+                        <strong>Type:</strong> {{ invoice.invoice_type|title }}<br>
+                        <strong>Due Date:</strong> {{ invoice.due_date.strftime('%Y-%m-%d') }}
+                    </p>
+                </div>
+            </div>
+
+            <table class="table table-bordered">
+                <tbody>
+                    <tr>
+                        <th>Total Amount</th>
+                        <td class="text-end">TZS {{ "{:,.2f}".format(invoice.total_amount) }}</td>
+                    </tr>
+                    <tr>
+                        <th>Amount Paid</th>
+                        <td class="text-end text-success">TZS {{ "{:,.2f}".format(invoice.paid_amount) }}</td>
+                    </tr>
+                    <tr class="table-warning">
+                        <th>Balance Due</th>
+                        <th class="text-end text-danger">TZS {{ "{:,.2f}".format(invoice.balance) }}</th>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

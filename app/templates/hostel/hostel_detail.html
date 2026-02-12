@@ -1,0 +1,263 @@
+<!-- ============================================ -->
+<!-- FILE: app/templates/super_admin/hostel_detail.html -->
+<!-- ============================================ -->
+{% extends "base.html" %}
+{% block title %}{{ hostel.hostel_name }} - Hostel Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-building"></i> {{ hostel.hostel_name }}
+        </h2>
+        <div>
+            <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id) }}" class="btn btn-primary">
+                <i class="fas fa-door-open"></i> Manage Rooms
+            </a>
+            <a href="{{ url_for('super_admin.edit_hostel', hostel_id=hostel.hostel_id) }}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a href="{{ url_for('super_admin.hostels') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-door-open fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_rooms }}</h3>
+                    <small>Total Rooms</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_capacity }}</h3>
+                    <small>Total Capacity</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-check fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_occupants }}</h3>
+                    <small>Current Occupants</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-percentage fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ occupancy_rate }}%</h3>
+                    <small>Occupancy Rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Hostel Information -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Hostel Information</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <i class="fas fa-building text-primary"></i> 
+                        <strong>Name:</strong><br>
+                        <span class="ms-4">{{ hostel.hostel_name }}</span>
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-map-marker-alt text-primary"></i> 
+                        <strong>Location:</strong><br>
+                        <span class="ms-4">{{ hostel.location or 'Not specified' }}</span>
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-door-closed text-primary"></i> 
+                        <strong>Total Capacity:</strong><br>
+                        <span class="ms-4">{{ hostel.capacity }} Rooms</span>
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-door-open text-primary"></i> 
+                        <strong>Available Rooms:</strong><br>
+                        <span class="ms-4">
+                            <span class="badge {% if hostel.available_rooms > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ hostel.available_rooms }}
+                            </span>
+                        </span>
+                    </p>
+                    {% if hostel.description %}
+                    <hr>
+                    <p class="mb-0">
+                        <strong>Description:</strong><br>
+                        <small class="text-muted">{{ hostel.description }}</small>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('super_admin.add_room', hostel_id=hostel.hostel_id) }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus"></i> Add New Room
+                        </a>
+                        <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id) }}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-list"></i> View All Rooms
+                        </a>
+                        <a href="{{ url_for('super_admin.assign_room') }}" class="btn btn-success btn-sm">
+                            <i class="fas fa-user-plus"></i> Assign Student
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rooms List -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-door-open"></i> Rooms Overview</h5>
+                </div>
+                <div class="card-body">
+                    {% if rooms %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Room Number</th>
+                                    <th>Type</th>
+                                    <th>Floor</th>
+                                    <th>Capacity</th>
+                                    <th>Occupants</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for room in rooms[:10] %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ room.room_number }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-info">{{ room.room_type or 'Standard' }}</span>
+                                    </td>
+                                    <td>{{ room.floor or 'N/A' }}</td>
+                                    <td>{{ room.capacity }}</td>
+                                    <td>
+                                        <span class="badge {% if room.occupants >= room.capacity %}bg-danger{% elif room.occupants > 0 %}bg-warning{% else %}bg-success{% endif %}">
+                                            {{ room.occupants }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if room.occupants >= room.capacity %}
+                                            <span class="badge bg-danger">Full</span>
+                                        {% elif room.occupants > 0 %}
+                                            <span class="badge bg-warning">Partial</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Available</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('super_admin.room_occupants', room_id=room.room_id) }}" 
+                                           class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if rooms|length > 10 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('super_admin.hostel_rooms', hostel_id=hostel.hostel_id) }}" class="btn btn-primary btn-sm">
+                            View All {{ rooms|length }} Rooms
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-door-open fa-3x mb-3"></i>
+                        <p>No rooms added yet</p>
+                        <a href="{{ url_for('super_admin.add_room', hostel_id=hostel.hostel_id) }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add First Room
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Current Occupants -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Current Occupants</h5>
+                </div>
+                <div class="card-body">
+                    {% if students %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Student Name</th>
+                                    <th>Reg Number</th>
+                                    <th>Room</th>
+                                    <th>Check-in Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for assignment in students[:10] %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ assignment.student.full_name }}</td>
+                                    <td>{{ assignment.student.reg_number }}</td>
+                                    <td><span class="badge bg-info">{{ assignment.room.room_number }}</span></td>
+                                    <td>{{ assignment.check_in_date.strftime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if students|length > 10 %}
+                    <div class="text-center">
+                        <p class="text-muted mb-0">Showing 10 of {{ students|length }} students</p>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-user-slash fa-3x mb-3"></i>
+                        <p>No students currently assigned to this hostel</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

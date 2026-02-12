@@ -1,0 +1,99 @@
+<!-- templates/super_admin/departments/list.html -->
+{% extends "base.html" %}
+
+{% block title %}Departments{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-building me-2"></i>Departments</h2>
+                    <p class="text-muted mb-0">Manage academic departments</p>
+                </div>
+                <a href="{{ url_for('super_admin.add_department') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle me-1"></i>Add Department
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if departments %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Department Name</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dept in departments %}
+                        <tr>
+                            <td><span class="badge bg-primary">{{ dept.code }}</span></td>
+                            <td><strong>{{ dept.name }}</strong></td>
+                            <td>{{ dept.description or '-' }}</td>
+                            <td>
+                                <a href="{{ url_for('super_admin.edit_department', id=dept.department_id) }}"
+                                    class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-bs-toggle="modal" data-bs-target="#deleteDeptModal{{ dept.id }}" 
+                                        title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+
+                                <!-- Delete Modal -->
+                                <div class="modal fade" id="deleteDeptModal{{ dept.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title">Confirm Delete</h5>
+                                                <button type="button" class="btn-close btn-close-white" 
+                                                        data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Are you sure you want to delete the department:</p>
+                                                <p class="text-center"><strong>{{ dept.name }} ({{ dept.code }})</strong></p>
+                                                <div class="alert alert-warning">
+                                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                                    This action cannot be undone!
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" 
+                                                        data-bs-dismiss="modal">Cancel</button>
+                                                <a href="{{ url_for('super_admin.delete_department', id=dept.department_id) }}" 
+                                                   class="btn btn-danger">
+                                                    <i class="fas fa-trash me-1"></i>Delete
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                <p class="text-muted mb-3">No departments found</p>
+                <a href="{{ url_for('super_admin.add_department') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle me-1"></i>Add First Department
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Student - {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-0">Edit Student</h2>
+                    <p class="text-muted">Update student information - {{ student.student_id }}</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" class="btn btn-secondary me-2">
+                        <i class="fas fa-arrow-left"></i> Back to Details
+                    </a>
+                    <a href="{{ url_for('super_admin.students') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-list"></i> All Students
+                    </a>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('super_admin.edit_student', student_id=student.student_id) }}">
+                <!-- Account Information -->
+                {% if student.user %}
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-user-lock"></i> Account Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="username" name="username" 
+                                       value="{{ student.user.username }}" required>
+                                <small class="form-text text-muted">Used for login</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="user_email" class="form-label">User Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="user_email" name="user_email" 
+                                       value="{{ student.user.email }}" required>
+                                <small class="form-text text-muted">Account email</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="password" class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="password" name="password" 
+                                       placeholder="Leave blank to keep current">
+                                <small class="form-text text-muted">Only fill to change password</small>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mb-0">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> Account status can be changed from the student detail page.
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Personal Information -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-user"></i> Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="full_name" name="full_name" 
+                                       value="{{ student.full_name }}" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="gender" class="form-label">Gender <span class="text-danger">*</span></label>
+                                <select class="form-select" id="gender" name="gender" required>
+                                    <option value="">Select Gender</option>
+                                    <option value="Male" {% if student.gender == 'Male' %}selected{% endif %}>Male</option>
+                                    <option value="Female" {% if student.gender == 'Female' %}selected{% endif %}>Female</option>
+                                    <option value="Other" {% if student.gender == 'Other' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="dob" class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" id="dob" name="dob" 
+                                       value="{{ student.dob.strftime('%Y-%m-%d') if student.dob else '' }}">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="place_of_birth" class="form-label">Place of Birth</label>
+                                <input type="text" class="form-control" id="place_of_birth" name="place_of_birth" 
+                                       value="{{ student.place_of_birth or '' }}"
+                                       placeholder="e.g., Dar es Salaam">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="nationality" class="form-label">Nationality/Citizenship</label>
+                                <input type="text" class="form-control" id="nationality" name="nationality" 
+                                       value="{{ student.nationality or '' }}"
+                                       placeholder="e.g., Tanzanian">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ student.phone or '' }}"
+                                       placeholder="+255 XXX XXX XXX">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="email" class="form-label">Personal Email</label>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       value="{{ student.email }}">
+                                <small class="form-text text-muted">Student's personal email address</small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="address" class="form-label">Address</label>
+                                <textarea class="form-control" id="address" name="address" rows="2" 
+                                          placeholder="Full address">{{ student.address or '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Academic Information -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="level_of_education" class="form-label">Level of Education</label>
+                                <select class="form-select" id="level_of_education" name="level_of_education">
+                                    <option value="">Select Level</option>
+                                    <option value="Primary" {% if student.level_of_education == 'Primary' %}selected{% endif %}>Primary</option>
+                                    <option value="Secondary" {% if student.level_of_education == 'Secondary' %}selected{% endif %}>Secondary</option>
+                                    <option value="O-Level" {% if student.level_of_education == 'O-Level' %}selected{% endif %}>O-Level</option>
+                                    <option value="A-Level" {% if student.level_of_education == 'A-Level' %}selected{% endif %}>A-Level</option>
+                                    <option value="Certificate" {% if student.level_of_education == 'Certificate' %}selected{% endif %}>Certificate</option>
+                                    <option value="Diploma" {% if student.level_of_education == 'Diploma' %}selected{% endif %}>Diploma</option>
+                                    <option value="Degree" {% if student.level_of_education == 'Degree' %}selected{% endif %}>Degree</option>
+                                    <option value="Postgraduate" {% if student.level_of_education == 'Postgraduate' %}selected{% endif %}>Postgraduate</option>
+                                </select>
+                                <small class="form-text text-muted">Previous level completed</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="program_id" class="form-label">Program <span class="text-danger">*</span></label>
+                                <select class="form-select" id="program_id" name="program_id" required>
+                                    <option value="">Select Program</option>
+                                    {% for program in programs %}
+                                    <option value="{{ program.id }}" 
+                                            {% if student.program_id == program.id %}selected{% endif %}>
+                                        {{ program.program_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="year_of_study" class="form-label">Year of Study</label>
+                                <select class="form-select" id="year_of_study" name="year_of_study">
+                                    <option value="">Select Year</option>
+                                    <option value="1" {% if student.year_of_study == 1 %}selected{% endif %}>Year 1</option>
+                                    <option value="2" {% if student.year_of_study == 2 %}selected{% endif %}>Year 2</option>
+                                    <option value="3" {% if student.year_of_study == 3 %}selected{% endif %}>Year 3</option>
+                                    <option value="4" {% if student.year_of_study == 4 %}selected{% endif %}>Year 4</option>
+                                    <option value="5" {% if student.year_of_study == 5 %}selected{% endif %}>Year 5</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="admission_date" class="form-label">Admission Date</label>
+                                <input type="date" class="form-control" id="admission_date" name="admission_date"
+                                       value="{{ student.admission_date.strftime('%Y-%m-%d') if student.admission_date else '' }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="status" class="form-label">Status</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="active" {% if student.status == 'active' %}selected{% endif %}>Active</option>
+                                    <option value="inactive" {% if student.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                                    <option value="graduated" {% if student.status == 'graduated' %}selected{% endif %}>Graduated</option>
+                                    <option value="suspended" {% if student.status == 'suspended' %}selected{% endif %}>Suspended</option>
+                                    <option value="transferred" {% if student.status == 'transferred' %}selected{% endif %}>Transferred</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parent/Guardian Information -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning">
+                        <h5 class="mb-0"><i class="fas fa-users"></i> Parent/Guardian Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Optional:</strong> Provide parent or guardian contact information for emergencies.
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="parent_name" class="form-label">Parent/Guardian Name</label>
+                                <input type="text" class="form-control" id="parent_name" name="parent_name" 
+                                       value="{{ student.parent_name or '' }}"
+                                       placeholder="Full name">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="parent_phone" class="form-label">Parent/Guardian Phone</label>
+                                <input type="tel" class="form-control" id="parent_phone" name="parent_phone" 
+                                       value="{{ student.parent_phone or '' }}"
+                                       placeholder="+255 XXX XXX XXX">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="parent_relationship" class="form-label">Relationship</label>
+                                <select class="form-select" id="parent_relationship" name="parent_relationship">
+                                    <option value="">Select Relationship</option>
+                                    {% if relationships %}
+                                        {% for relationship in relationships %}
+                                        <option value="{{ relationship.name }}" 
+                                                {% if student.parent_relationship == relationship.name %}selected{% endif %}>
+                                            {{ relationship.name }}
+                                        </option>
+                                        {% endfor %}
+                                    {% else %}
+                                        <option value="Father" {% if student.parent_relationship == 'Father' %}selected{% endif %}>Father</option>
+                                        <option value="Mother" {% if student.parent_relationship == 'Mother' %}selected{% endif %}>Mother</option>
+                                        <option value="Guardian" {% if student.parent_relationship == 'Guardian' %}selected{% endif %}>Guardian</option>
+                                        <option value="Uncle" {% if student.parent_relationship == 'Uncle' %}selected{% endif %}>Uncle</option>
+                                        <option value="Aunt" {% if student.parent_relationship == 'Aunt' %}selected{% endif %}>Aunt</option>
+                                        <option value="Sibling" {% if student.parent_relationship == 'Sibling' %}selected{% endif %}>Sibling</option>
+                                        <option value="Other" {% if student.parent_relationship == 'Other' %}selected{% endif %}>Other</option>
+                                    {% endif %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                            <div>
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle"></i>
+                                    Last updated: {{ student.user.updated_at.strftime('%Y-%m-%d %H:%M') if student.user and student.user.updated_at else 'N/A' }}
+                                </small>
+                            </div>
+                            <div>
+                                <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+                                   class="btn btn-secondary me-2">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="fas fa-save"></i> Update Student
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

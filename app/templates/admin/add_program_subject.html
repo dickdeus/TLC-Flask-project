@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Add Subject - {{ program.program_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Header -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.programs') }}">Programs</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.program_detail', id=program.id) }}">{{ program.program_name }}</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('program.manage_program_subjects', id=program.id) }}">Manage Subjects</a></li>
+                    <li class="breadcrumb-item active">Add Subject</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Add Subject to Program</h4>
+                    <small>{{ program.program_name }}</small>
+                </div>
+                <div class="card-body">
+                    {% if subjects %}
+                    <form method="POST" action="{{ url_for('program.add_program_subject', id=program.id) }}">
+                        <!-- Subject Selection -->
+                        <div class="mb-3">
+                            <label for="subject_id" class="form-label">
+                                Select Subject <span class="text-danger">*</span>
+                            </label>
+                            <select name="subject_id" class="form-control" required>
+                                <option value="">-- Select Subject --</option>
+                                {% for subject in subjects %}
+                                    <option value="{{ subject.id }}">{{ subject.subject_name }}</option>
+                                {% endfor %}
+                            </select>
+
+                            <small class="form-text text-muted">
+                                Only subjects not yet assigned to this program are shown
+                            </small>
+                        </div>
+                        <!-- <p class="text-danger">DEBUG: The duration type is "{{ program.duration_type }}"</p> -->
+
+                        <!-- Year Selection -->
+                        <div class="row">
+                            {# Normalize and check for 'short' anywhere in the string #}
+                            {% set d_type = program.duration_type.lower() if program.duration_type else "" %}
+                            
+                            {% if 'short' in d_type or 'module' in d_type %}
+                                <div class="col-12 mb-3">
+                                    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center">
+                                        <i class="fas fa-info-circle fa-lg me-3 text-info"></i>
+                                        <div>
+                                            <h6 class="mb-0">Short Course Configuration</h6>
+                                            <small>System will automatically assign this subject to <strong>Year 1</strong>. Semesters are disabled for this program type.</small>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="year" value="1">
+                                </div>
+                            {% else %}
+                                <div class="col-md-6 mb-3">
+                                    <label for="year" class="form-label">Year <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="year" name="year" required>
+                                        <option value="">-- Select Year --</option>
+                                        <option value="1">Year 1</option>
+                                        <option value="2">Year 2</option>
+                                        <option value="3">Year 3</option>
+                                        <option value="4">Year 4</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="semester" class="form-label">Semester <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="semester" name="semester" required>
+                                        <option value="">-- Select Semester --</option>
+                                        <option value="1">Semester 1</option>
+                                        <option value="2">Semester 2</option>
+                                    </select>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Subject Type -->
+                        <div class="mb-3">
+                            <label class="form-label">Subject Type</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_core" name="is_core">
+                                <label class="form-check-label" for="is_core">
+                                    This is a core/required subject
+                                </label>
+                                <small class="form-text text-muted d-block">
+                                    Leave unchecked if this is an elective subject
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('program.manage_program_subjects', id=program.id) }}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Add Subject
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <!-- No Available Subjects -->
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                        <h5 class="mb-3">All Subjects Already Added</h5>
+                        <p class="text-muted mb-4">
+                            All available subjects have been assigned to this program. 
+                            You can create new subjects in the Subjects section.
+                        </p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <a href="{{ url_for('subject.add_subject') }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Create New Subject
+                            </a>
+                            <a href="{{ url_for('program.manage_program_subjects', id=program.id) }}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Subjects
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Help Section -->
+            {% if subjects %}
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-info-circle text-info"></i> Tips</h6>
+                    <ul class="mb-0 small">
+                        <li>Subjects can be assigned to multiple programs</li>
+                        <li>Core subjects are typically required for graduation</li>
+                        <li>Organize subjects by year and semester for better curriculum structure</li>
+                        <li>You can edit the year/semester assignment later if needed</li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

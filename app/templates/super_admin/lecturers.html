@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}Lecturers - TLC{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-chalkboard-teacher"></i> Lecturer Management
+        </h2>
+
+        <div class="col-md-6 text-end">
+            <a href="{{ url_for('super_admin.add_lecturer') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> Add Lecturer
+            </a>
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_lecturers }}</h3>
+                    <small>Total Lecturers</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ active_lecturers }}</h3>
+                    <small>Active</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-book fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_subjects }}</h3>
+                    <small>Subjects Taught</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-graduate fa-2x mb-2"></i>
+                    <h3 class="mb-0">{{ total_students }}</h3>
+                    <small>Students Enrolled</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Search Lecturer</label>
+                    <input type="text" 
+                           name="search" 
+                           class="form-control" 
+                           placeholder="Name, Email, or Office"
+                           value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Program</label>
+                    <select name="program" class="form-select">
+                        <option value="">All Programs</option>
+                        {% for prog in programs %}
+                            <option value="{{ prog.id }}" {% if selected_program == prog.id|string %}selected{% endif %}>
+                                {{ prog.program_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Department</label>
+                    <select name="department" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>
+                                {{ dept }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+                        <a href="{{ url_for('super_admin.lecturers') }}" class="btn btn-secondary">
+                            <i class="fas fa-redo"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lecturers Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Photo</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Program</th>
+                            <th>Department</th>
+                            <th>Subjects</th>
+                            <th>Students</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lecturer in lecturers.items %}
+                        <tr>
+                            <td>{{ loop.index + (lecturers.page - 1) * lecturers.per_page }}</td>
+                            <td>
+                                <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px; border-radius: 50%; font-weight: bold;">
+                                    {{ lecturer.full_name[:2].upper() }}
+                                </div>
+                            </td>
+                            <td>
+                                <strong>{{ lecturer.full_name }}</strong><br>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone-alt"></i> {{ lecturer.phone or 'No phone' }}
+                                </small>
+                            </td>
+                            <td>
+                                <i class="fas fa-envelope text-muted"></i> {{ lecturer.user.email }}
+                            </td>
+                            <td>
+                                {% if lecturer.program %}
+                                    <span class="badge bg-primary text-wrap" style="max-width: 150px;">
+                                        <i class="fas fa-graduation-cap"></i> {{ lecturer.program.program_name }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-exclamation-circle"></i> Not Assigned
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lecturer.department %}
+                                    <span class="badge bg-info text-wrap" style="max-width: 120px;">
+                                        {{ lecturer.department }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set subject_count = lecturer.lecturer_subjects|length %}
+                                {% if subject_count > 0 %}
+                                    <span class="badge bg-secondary" title="{{ subject_count }} subject(s) assigned">
+                                        <i class="fas fa-book"></i> {{ subject_count }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">
+                                        <i class="fas fa-minus"></i> 0
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set student_count = namespace(total=0) %}
+                                {% for ls in lecturer.lecturer_subjects %}
+                                    {% set student_count.total = student_count.total + (ls.subject.enrollments|selectattr('status', 'equalto', 'enrolled')|list|length) %}
+                                {% endfor %}
+                                {% if student_count.total > 0 %}
+                                    <span class="badge bg-warning text-dark" title="{{ student_count.total }} student(s) enrolled">
+                                        <i class="fas fa-user-graduate"></i> {{ student_count.total }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">
+                                        <i class="fas fa-minus"></i> 0
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if lecturer.user.is_active %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle"></i> Active
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times-circle"></i> Inactive
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('super_admin.lecturer_detail', lecturer_id=lecturer.lecturer_id) }}" 
+                                       class="btn btn-sm btn-info" 
+                                       title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('super_admin.edit_lecturer', lecturer_id=lecturer.lecturer_id) }}" 
+                                       class="btn btn-sm btn-warning"
+                                       title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% if current_user.role == 'super_admin' %}
+                                    <button type="button" 
+                                            class="btn btn-sm btn-danger" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal{{ lecturer.lecturer_id }}"
+                                            title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Delete Confirmation Modal -->
+                        <div class="modal fade" id="deleteModal{{ lecturer.lecturer_id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-danger text-white">
+                                        <h5 class="modal-title">Confirm Delete</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>Are you sure you want to delete lecturer <strong>{{ lecturer.full_name }}</strong>?</p>
+                                        <div class="alert alert-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            <strong>Warning:</strong> This action cannot be undone. All associated data will be removed.
+                                        </div>
+                                        <ul class="text-muted">
+                                            <li>Program: {{ lecturer.program.program_name if lecturer.program else 'Not assigned' }}</li>
+                                            <li>{{ lecturer.lecturer_subjects|length }} subject assignment(s) will be removed</li>
+                                            <li>User account will be deleted</li>
+                                        </ul>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <a href="{{ url_for('super_admin.delete_lecturer', lecturer_id=lecturer.lecturer_id) }}" 
+                                           class="btn btn-danger">
+                                            <i class="fas fa-trash"></i> Delete Lecturer
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                <i class="fas fa-user-slash fa-3x mb-3"></i><br>
+                                No lecturers found. <a href="{{ url_for('super_admin.add_lecturer') }}">Add your first lecturer</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if lecturers.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if lecturers.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.lecturers', page=lecturers.prev_num, search=search, program=selected_program, department=selected_department, status=status) }}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in lecturers.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == lecturers.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('super_admin.lecturers', page=page_num, search=search, program=selected_program, department=selected_department, status=status) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if lecturers.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('super_admin.lecturers', page=lecturers.next_num, search=search, program=selected_program, department=selected_department, status=status) }}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-circle {
+    font-size: 14px;
+}
+.btn-group .btn {
+    margin: 0;
+}
+.badge {
+    font-size: 0.85rem;
+}
+</style>
+{% endblock %}
