@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk Add Results - {{ subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-clipboard-list"></i> Bulk Add Results</h2>
+            <p class="text-muted">{{ subject.subject_code }} - {{ subject.subject_name }}</p>
+            <small class="text-muted">
+                Year {{ program_subject.year }} | Semester {{ program_subject.semester }}
+            </small>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=subject.id) }}" 
+               class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i>
+        <strong>Instructions:</strong> Enter marks and comments for each student. Leave blank if not ready to submit. Marks must be between 0 and 100.
+    </div>
+
+    <!-- Bulk Entry Form -->
+    <form method="POST" action="{{ url_for('super_admin.teaching_bulk_add_results', subject_id=subject.id) }}">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-calendar"></i> Exam Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">Exam Date *</label>
+                        <input type="date" name="exam_date" class="form-control" 
+                               value="{{ today }}" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Student Results ({{ students|length }} students)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 15%;">Student ID</th>
+                                <th style="width: 25%;">Student Name</th>
+                                <th style="width: 15%;">Year</th>
+                                <th style="width: 15%;">Marks (0-100)</th>
+                                <th style="width: 10%;">Current Grade</th>
+                                <th style="width: 15%;">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            {% set existing = existing_results.get(student.id) %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ student.student_id }}</strong></td>
+                                <td>{{ student.full_name }}</td>
+                                <td>Year {{ student.year_of_study or 'N/A' }}</td>
+                                <td>
+                                    <input type="number" 
+                                           name="marks_{{ student.id }}" 
+                                           class="form-control form-control-sm" 
+                                           min="0" 
+                                           max="100" 
+                                           step="0.01"
+                                           value="{{ existing.score if existing else '' }}"
+                                           placeholder="Enter marks">
+                                </td>
+                                <td>
+                                    {% if existing %}
+                                        <span class="badge bg-primary">{{ existing.grade }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <input type="text" 
+                                           name="comments_{{ student.id }}" 
+                                           class="form-control form-control-sm" 
+                                           placeholder="Comments"
+                                           maxlength="255">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=subject.id) }}" 
+                       class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-save"></i> Save All Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

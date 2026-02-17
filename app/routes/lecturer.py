@@ -2,7 +2,8 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import (Lecturer, LecturerSubject, Subject, Student, 
-                        Enrollment, Result, Program, Timetable, ProgramSubject)
+                        Enrollment, Result, Program, Timetable, ProgramSubject,
+                        LecturerProgram, Department)
 from app.utils.decorators import lecturer_required
 from app.utils.helpers import get_grade
 from datetime import datetime, time
@@ -15,30 +16,61 @@ lecturer_bp = Blueprint('lecturer', __name__, url_prefix='/lecturer')
 @login_required
 @lecturer_required
 def dashboard():
-    """Lecturer dashboard with program-based statistics"""
+    """Lecturer dashboard with multi-program support and auto-sync"""
     lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
     
     if not lecturer_info:
         flash("Lecturer profile not found.", "danger")
         return redirect(url_for('main.index'))
     
-    program = lecturer_info.program if lecturer_info.program_id else None
+    # AUTO-SYNC: If lecturer has program_id but no entry in lecturer_programs, create it
+    if lecturer_info.program_id:
+        existing_assignment = LecturerProgram.query.filter_by(
+            lecturer_id=lecturer_info.lecturer_id,
+            program_id=lecturer_info.program_id
+        ).first()
+        
+        if not existing_assignment:
+            # Auto-create the primary program assignment
+            primary_assignment = LecturerProgram(
+                lecturer_id=lecturer_info.lecturer_id,
+                program_id=lecturer_info.program_id,
+                is_primary=True
+            )
+            db.session.add(primary_assignment)
+            db.session.commit()
+            print(f"Auto-synced primary program for lecturer {lecturer_info.full_name}")
     
-    # Get subjects from the program
-    if program:
-        # Get all subjects associated with this program
-        program_subject_links = ProgramSubject.query.filter_by(program_id=program.id).all()
-        subject_ids = [ps.subject_id for ps in program_subject_links]
-        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
-    else:
-        # Fallback to assigned subjects
-        lecturer_subjects = LecturerSubject.query.filter_by(
-            lecturer_id=lecturer_info.lecturer_id
+    # Get ALL programs this lecturer teaches
+    program_assignments = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id
+    ).all()
+    
+    program_ids = [a.program_id for a in program_assignments]
+    
+    # Get primary program for display
+    primary_assignment = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id,
+        is_primary=True
+    ).first()
+    
+    primary_program = Program.query.get(primary_assignment.program_id) if primary_assignment else None
+    
+    # FALLBACK: If still no primary program, use lecturer's program_id
+    if not primary_program and lecturer_info.program_id:
+        primary_program = Program.query.get(lecturer_info.program_id)
+    
+    # Get ALL subjects across ALL programs
+    subject_ids = []
+    if program_ids:
+        program_subjects = ProgramSubject.query.filter(
+            ProgramSubject.program_id.in_(program_ids)
         ).all()
-        subject_ids = [ls.subject_id for ls in lecturer_subjects]
-        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+        subject_ids = [ps.subject_id for ps in program_subjects]
     
-    # Get statistics
+    subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+    
+    # Get statistics across all programs
     if subject_ids:
         total_students = db.session.query(func.count(func.distinct(Student.id)))\
             .join(Enrollment).filter(
@@ -67,8 +99,9 @@ def dashboard():
     
     return render_template(
         'lecturer/dashboard.html',
-        lecturer_info=lecturer_info,   # ✅
-        program=program,               # ✅
+        lecturer_info=lecturer_info,
+        program=primary_program,  # Show primary program
+        total_programs=len(program_ids),  # Show total programs
         total_subjects=len(subjects),
         total_students=total_students,
         total_results=total_results,
@@ -76,60 +109,316 @@ def dashboard():
         upcoming_classes=upcoming_classes
     )
 
-@lecturer_bp.route('/subjects')
+@lecturer_bp.route('/programs')
 @login_required
 @lecturer_required
-def subjects():
-    """View all subjects in the lecturer's program"""
+def my_programs():
+    """View all programs the lecturer is teaching with auto-sync"""
     lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
     
     if not lecturer_info:
         flash("Lecturer profile not found.", "danger")
         return redirect(url_for('main.index'))
     
-    program = lecturer_info.program if lecturer_info.program_id else None
-    
-    # Get all subjects from the program with their program_subject details
-    if program:
-        program_subjects = ProgramSubject.query.filter_by(program_id=program.id).all()
-        subject_ids = [ps.subject_id for ps in program_subjects]
-        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+    # AUTO-SYNC: If lecturer has program_id but no entry in lecturer_programs, create it
+    if lecturer_info.program_id:
+        existing_assignment = LecturerProgram.query.filter_by(
+            lecturer_id=lecturer_info.lecturer_id,
+            program_id=lecturer_info.program_id
+        ).first()
         
-        # Create a mapping of subject_id to program_subject details
-        ps_map = {ps.subject_id: ps for ps in program_subjects}
-    else:
-        # Fallback to assigned subjects
-        lecturer_subjects = LecturerSubject.query.filter_by(
+        if not existing_assignment:
+            # Auto-create the primary program assignment
+            primary_assignment = LecturerProgram(
+                lecturer_id=lecturer_info.lecturer_id,
+                program_id=lecturer_info.program_id,
+                is_primary=True
+            )
+            db.session.add(primary_assignment)
+            db.session.commit()
+            flash("Your primary program has been automatically loaded.", "info")
+    
+    # Get all program assignments
+    assignments = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id
+    ).all()
+    
+    # Build program data with statistics
+    program_data = []
+    for assignment in assignments:
+        program = Program.query.get(assignment.program_id)
+        
+        if not program:
+            continue
+        
+        # Get subject count for this program
+        subject_count = ProgramSubject.query.filter_by(program_id=program.id).count()
+        
+        # Get student count for this program
+        subject_ids = [ps.subject_id for ps in ProgramSubject.query.filter_by(program_id=program.id).all()]
+        student_count = 0
+        if subject_ids:
+            student_count = db.session.query(func.count(func.distinct(Student.id)))\
+                .join(Enrollment).filter(
+                    Enrollment.subject_id.in_(subject_ids),
+                    Enrollment.status == 'enrolled'
+                ).scalar() or 0
+        
+        program_data.append({
+            'assignment': assignment,
+            'program': program,
+            'subject_count': subject_count,
+            'student_count': student_count,
+            'is_primary': assignment.is_primary
+        })
+    
+    return render_template('lecturer/my_programs.html',
+                         lecturer_info=lecturer_info,
+                         program_data=program_data)
+
+@lecturer_bp.route('/programs/available')
+@login_required
+@lecturer_required
+def available_programs():
+    """View programs available to add (from same department)"""
+    lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    if not lecturer_info:
+        flash("Lecturer profile not found.", "danger")
+        return redirect(url_for('main.index'))
+    
+    if not lecturer_info.department:
+        flash("You must be assigned to a department first.", "warning")
+        return redirect(url_for('lecturer.dashboard'))
+    
+    # Get programs already assigned to this lecturer
+    assigned_program_ids = [
+        a.program_id for a in LecturerProgram.query.filter_by(
             lecturer_id=lecturer_info.lecturer_id
         ).all()
-        subject_ids = [ls.subject_id for ls in lecturer_subjects]
-        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
-        ps_map = {}
+    ]
     
-    # Get enrollment count for each subject
+    # Get all programs in the same department that are NOT already assigned
+    available_programs = Program.query.filter(
+        Program.department == lecturer_info.department,
+        ~Program.id.in_(assigned_program_ids) if assigned_program_ids else True
+    ).all()
+    
+    # Get subject count for each program
+    program_info = []
+    for program in available_programs:
+        subject_count = ProgramSubject.query.filter_by(program_id=program.id).count()
+        student_count = Student.query.filter_by(program_id=program.id).count()
+        
+        program_info.append({
+            'program': program,
+            'subject_count': subject_count,
+            'student_count': student_count
+        })
+    
+    return render_template('lecturer/available_programs.html',
+                         lecturer_info=lecturer_info,
+                         program_info=program_info)
+
+@lecturer_bp.route('/programs/add/<int:program_id>', methods=['POST'])
+@login_required
+@lecturer_required
+def add_program(program_id):
+    """Add a new program to lecturer's teaching assignments"""
+    lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    if not lecturer_info:
+        flash("Lecturer profile not found.", "danger")
+        return redirect(url_for('main.index'))
+    
+    program = Program.query.get_or_404(program_id)
+    
+    # Verify program is in same department
+    if program.department != lecturer_info.department:
+        flash("You can only add programs from your department.", "danger")
+        return redirect(url_for('lecturer.available_programs'))
+    
+    # Check if already assigned
+    existing = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id,
+        program_id=program_id
+    ).first()
+    
+    if existing:
+        flash("You are already teaching this program.", "warning")
+        return redirect(url_for('lecturer.my_programs'))
+    
+    try:
+        # Create new assignment
+        assignment = LecturerProgram(
+            lecturer_id=lecturer_info.lecturer_id,
+            program_id=program_id,
+            is_primary=False,
+            assigned_by_id=current_user.user_id
+        )
+        db.session.add(assignment)
+        db.session.commit()
+        
+        flash(f'Program "{program.program_name}" added successfully!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error adding program: {str(e)}', 'danger')
+    
+    return redirect(url_for('lecturer.my_programs'))
+
+@lecturer_bp.route('/programs/remove/<int:program_id>', methods=['POST'])
+@login_required
+@lecturer_required
+def remove_program(program_id):
+    """Remove a program from lecturer's teaching assignments"""
+    lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    if not lecturer_info:
+        flash("Lecturer profile not found.", "danger")
+        return redirect(url_for('main.index'))
+    
+    assignment = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id,
+        program_id=program_id
+    ).first_or_404()
+    
+    # Prevent removing primary program
+    if assignment.is_primary:
+        flash("Cannot remove your primary program. Contact administrator.", "danger")
+        return redirect(url_for('lecturer.my_programs'))
+    
+    try:
+        program_name = assignment.program.program_name
+        db.session.delete(assignment)
+        db.session.commit()
+        
+        flash(f'Program "{program_name}" removed successfully!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error removing program: {str(e)}', 'danger')
+    
+    return redirect(url_for('lecturer.my_programs'))
+
+@lecturer_bp.route('/programs/<int:program_id>/subjects')
+@login_required
+@lecturer_required
+def program_subjects(program_id):
+    """View all subjects in a specific program"""
+    lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    # Verify lecturer has access to this program
+    assignment = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id,
+        program_id=program_id
+    ).first()
+    
+    if not assignment:
+        flash("You do not have access to this program.", "danger")
+        return redirect(url_for('lecturer.my_programs'))
+    
+    program = Program.query.get_or_404(program_id)
+    
+    # Get all subjects in this program
+    program_subjects = ProgramSubject.query.filter_by(program_id=program_id).all()
+    
     subject_data = []
-    for subject in subjects:
+    for ps in program_subjects:
+        subject = Subject.query.get(ps.subject_id)
+        
+        # Get enrollment count
         enrollment_count = Enrollment.query.filter_by(
             subject_id=subject.id,
             status='enrolled'
         ).count()
         
-        # Get program_subject details if available
-        ps = ps_map.get(subject.id)
-        
         subject_data.append({
             'subject': subject,
-            'enrollment_count': enrollment_count,
-            'year': ps.year if ps else None,
-            'semester': ps.semester if ps else None,
-            'is_core': ps.is_core if ps else False
+            'year': ps.year,
+            'semester': ps.semester,
+            'is_core': ps.is_core,
+            'enrollment_count': enrollment_count
         })
+    
+    return render_template('lecturer/program_subjects.html',
+                         program=program,
+                         subject_data=subject_data,
+                         lecturer_info=lecturer_info) 
+
+@lecturer_bp.route('/subjects')
+@login_required
+@lecturer_required
+def subjects():
+    """View all subjects across all programs the lecturer teaches with auto-sync"""
+    lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    if not lecturer_info:
+        flash("Lecturer profile not found.", "danger")
+        return redirect(url_for('main.index'))
+    
+    # AUTO-SYNC: If lecturer has program_id but no entry in lecturer_programs, create it
+    if lecturer_info.program_id:
+        existing_assignment = LecturerProgram.query.filter_by(
+            lecturer_id=lecturer_info.lecturer_id,
+            program_id=lecturer_info.program_id
+        ).first()
+        
+        if not existing_assignment:
+            primary_assignment = LecturerProgram(
+                lecturer_id=lecturer_info.lecturer_id,
+                program_id=lecturer_info.program_id,
+                is_primary=True
+            )
+            db.session.add(primary_assignment)
+            db.session.commit()
+    
+    # Get ALL program assignments
+    program_assignments = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id
+    ).all()
+    
+    program_ids = [a.program_id for a in program_assignments]
+    
+    # Get all subjects from ALL programs
+    subject_data = []
+    if program_ids:
+        program_subjects = ProgramSubject.query.filter(
+            ProgramSubject.program_id.in_(program_ids)
+        ).all()
+        
+        # Create a mapping
+        ps_map = {ps.subject_id: ps for ps in program_subjects}
+        
+        # Get unique subjects
+        subject_ids = list(set([ps.subject_id for ps in program_subjects]))
+        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+        
+        # Build subject data
+        for subject in subjects:
+            enrollment_count = Enrollment.query.filter_by(
+                subject_id=subject.id,
+                status='enrolled'
+            ).count()
+            
+            ps = ps_map.get(subject.id)
+            
+            # Get program name for this subject
+            program = Program.query.get(ps.program_id) if ps else None
+            
+            subject_data.append({
+                'subject': subject,
+                'enrollment_count': enrollment_count,
+                'year': ps.year if ps else None,
+                'semester': ps.semester if ps else None,
+                'is_core': ps.is_core if ps else False,
+                'program': program
+            })
     
     return render_template('lecturer/subjects.html', 
                          subject_data=subject_data,
-                         program=program,
-                         lecturer_info=lecturer_info)
-
+                         lecturer_info=lecturer_info,
+                         total_programs=len(program_ids))
 
 @lecturer_bp.route('/subject/<int:subject_id>/students')
 @login_required
@@ -176,39 +465,58 @@ def subject_students(subject_id):
                          student_data=student_data,
                          program=lecturer_info.program)
 
-
 @lecturer_bp.route('/students')
 @login_required
 @lecturer_required
 def students():
-    """View all students in the lecturer's program"""
+    """View all students across all programs the lecturer teaches with auto-sync"""
     lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    # AUTO-SYNC
+    if lecturer_info.program_id:
+        existing_assignment = LecturerProgram.query.filter_by(
+            lecturer_id=lecturer_info.lecturer_id,
+            program_id=lecturer_info.program_id
+        ).first()
+        
+        if not existing_assignment:
+            primary_assignment = LecturerProgram(
+                lecturer_id=lecturer_info.lecturer_id,
+                program_id=lecturer_info.program_id,
+                is_primary=True
+            )
+            db.session.add(primary_assignment)
+            db.session.commit()
     
     page = request.args.get('page', 1, type=int)
     search = request.args.get('search', '')
     subject_filter = request.args.get('subject', type=int)
     year_filter = request.args.get('year', type=int)
+    program_filter = request.args.get('program', type=int)
     
-    program = lecturer_info.program if lecturer_info.program_id else None
+    # Get ALL programs
+    program_assignments = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id
+    ).all()
     
-    # Get subject IDs from program
-    if program:
-        program_subjects = ProgramSubject.query.filter_by(program_id=program.id).all()
-        subject_ids = [ps.subject_id for ps in program_subjects]
-    else:
-        lecturer_subjects = LecturerSubject.query.filter_by(
-            lecturer_id=lecturer_info.lecturer_id
+    program_ids = [a.program_id for a in program_assignments]
+    
+    # Get subject IDs from ALL programs
+    subject_ids = []
+    if program_ids:
+        program_subjects = ProgramSubject.query.filter(
+            ProgramSubject.program_id.in_(program_ids)
         ).all()
-        subject_ids = [ls.subject_id for ls in lecturer_subjects]
+        subject_ids = [ps.subject_id for ps in program_subjects]
     
-    # Base query - get unique students enrolled in program subjects
+    # Base query
     if subject_ids:
         query = db.session.query(Student).join(Enrollment).filter(
             Enrollment.subject_id.in_(subject_ids),
             Enrollment.status == 'enrolled'
         ).distinct()
     else:
-        query = db.session.query(Student).filter(Student.id == -1)  # Empty result
+        query = db.session.query(Student).filter(Student.id == -1)
     
     # Apply filters
     if search:
@@ -224,6 +532,9 @@ def students():
     if year_filter:
         query = query.filter(Student.year_of_study == year_filter)
     
+    if program_filter:
+        query = query.filter(Student.program_id == program_filter)
+    
     students_paginated = query.order_by(Student.full_name).paginate(
         page=page, per_page=20, error_out=False
     )
@@ -231,24 +542,24 @@ def students():
     # Get subjects for filter dropdown
     subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
     
+    # Get programs for filter dropdown
+    programs = Program.query.filter(Program.id.in_(program_ids)).all() if program_ids else []
+    
     # Get enrollment and result data for each student
     students_list = []
     for student in students_paginated.items:
-        # Get enrollments in program subjects
         enrollments = Enrollment.query.filter(
             Enrollment.student_id == student.id,
             Enrollment.subject_id.in_(subject_ids),
             Enrollment.status == 'enrolled'
         ).all()
         
-        # Get results count
         results_count = Result.query.filter(
             Result.student_id == student.id,
             Result.subject_id.in_(subject_ids),
             Result.lecturer_id == lecturer_info.lecturer_id
         ).count()
         
-        # Calculate average score
         results = Result.query.filter(
             Result.student_id == student.id,
             Result.subject_id.in_(subject_ids),
@@ -268,11 +579,11 @@ def students():
                          students=students_paginated,
                          students_list=students_list,
                          subjects=subjects,
-                         program=program,
+                         programs=programs,
                          search=search,
                          selected_subject=subject_filter,
-                         selected_year=year_filter)
-
+                         selected_year=year_filter,
+                         selected_program=program_filter)
 
 @lecturer_bp.route('/student/<int:student_id>')
 @login_required

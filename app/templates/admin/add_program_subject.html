@@ -29,56 +29,82 @@
                             <label for="subject_id" class="form-label">
                                 Select Subject <span class="text-danger">*</span>
                             </label>
-                            <select name="subject_id" class="form-control" required>
+                            <select name="subject_id" id="subject_id" class="form-select" required>
                                 <option value="">-- Select Subject --</option>
                                 {% for subject in subjects %}
-                                    <option value="{{ subject.id }}">{{ subject.subject_name }}</option>
+                                    <option value="{{ subject.id }}">
+                                        {{ subject.subject_code }} - {{ subject.subject_name }}
+                                    </option>
                                 {% endfor %}
                             </select>
-
                             <small class="form-text text-muted">
                                 Only subjects not yet assigned to this program are shown
                             </small>
                         </div>
-                        <!-- <p class="text-danger">DEBUG: The duration type is "{{ program.duration_type }}"</p> -->
 
-                        <!-- Year Selection -->
-                        <div class="row">
-                            {# Normalize and check for 'short' anywhere in the string #}
-                            {% set d_type = program.duration_type.lower() if program.duration_type else "" %}
-                            
-                            {% if 'short' in d_type or 'module' in d_type %}
-                                <div class="col-12 mb-3">
-                                    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center">
-                                        <i class="fas fa-info-circle fa-lg me-3 text-info"></i>
-                                        <div>
-                                            <h6 class="mb-0">Short Course Configuration</h6>
-                                            <small>System will automatically assign this subject to <strong>Year 1</strong>. Semesters are disabled for this program type.</small>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="year" value="1">
+                        <!-- Year and Semester Selection (Conditional) -->
+                        {% set d_type = program.duration_type.lower() if program.duration_type else "" %}
+                        
+                        {% if 'short' in d_type or 'module' in d_type %}
+                            <!-- Short Course Message -->
+                            <div class="alert alert-info border-0 shadow-sm d-flex align-items-center mb-3">
+                                <i class="fas fa-info-circle fa-lg me-3 text-info"></i>
+                                <div>
+                                    <h6 class="mb-0">Short Course Configuration</h6>
+                                    <small>This is a short course. System will automatically assign this subject to <strong>Year 1</strong>. Semesters are not applicable.</small>
                                 </div>
-                            {% else %}
+                            </div>
+                            <input type="hidden" name="year" value="1">
+                        {% else %}
+                            <!-- Regular Course: Show Year and Semester from Settings -->
+                            <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <label for="year" class="form-label">Year <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="year" name="year" required>
+                                    <label for="year_id" class="form-label">
+                                        Year <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" id="year_id" name="year_id" required>
                                         <option value="">-- Select Year --</option>
-                                        <option value="1">Year 1</option>
-                                        <option value="2">Year 2</option>
-                                        <option value="3">Year 3</option>
-                                        <option value="4">Year 4</option>
+                                        {% for year in years %}
+                                            <option value="{{ year.id }}">
+                                                {{ year.year_name }}
+                                            </option>
+                                        {% endfor %}
                                     </select>
+                                    <small class="form-text text-muted">
+                                        {% if not years %}
+                                            <span class="text-warning">
+                                                <i class="fas fa-exclamation-triangle"></i> 
+                                                No years configured. Please add years in 
+                                                <a href="{{ url_for('super_admin.settings') }}">Settings</a>.
+                                            </span>
+                                        {% endif %}
+                                    </small>
                                 </div>
+                                
                                 <div class="col-md-6 mb-3">
-                                    <label for="semester" class="form-label">Semester <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="semester" name="semester" required>
+                                    <label for="semester_id" class="form-label">
+                                        Semester <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" id="semester_id" name="semester_id" required>
                                         <option value="">-- Select Semester --</option>
-                                        <option value="1">Semester 1</option>
-                                        <option value="2">Semester 2</option>
+                                        {% for semester in semesters %}
+                                            <option value="{{ semester.id }}">
+                                                {{ semester.semester_name }}
+                                            </option>
+                                        {% endfor %}
                                     </select>
+                                    <small class="form-text text-muted">
+                                        {% if not semesters %}
+                                            <span class="text-warning">
+                                                <i class="fas fa-exclamation-triangle"></i> 
+                                                No semesters configured. Please add semesters in 
+                                                <a href="{{ url_for('super_admin.settings') }}">Settings</a>.
+                                            </span>
+                                        {% endif %}
+                                    </small>
                                 </div>
-                            {% endif %}
-                        </div>
+                            </div>
+                        {% endif %}
 
                         <!-- Subject Type -->
                         <div class="mb-3">
@@ -136,8 +162,11 @@
                     <ul class="mb-0 small">
                         <li>Subjects can be assigned to multiple programs</li>
                         <li>Core subjects are typically required for graduation</li>
+                        {% if 'short' not in d_type and 'module' not in d_type %}
                         <li>Organize subjects by year and semester for better curriculum structure</li>
                         <li>You can edit the year/semester assignment later if needed</li>
+                        {% endif %}
+                        <li>Years and semesters can be managed in <a href="{{ url_for('super_admin.settings') }}">Settings</a></li>
                     </ul>
                 </div>
             </div>

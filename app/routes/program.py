@@ -2,7 +2,19 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from app.extensions import db
 import re
-from app.models import Program, Subject, ProgramSubject, Student, Lecturer, LecturerSubject, User, SettingAmount, Department
+from app.models import (
+    Program,
+    Subject,
+    ProgramSubject,
+    Student,
+    Lecturer,
+    LecturerSubject,
+    User,
+    SettingAmount,
+    Department,
+    YearOfStudy,
+    Semester
+)
 from app.utils.decorators import admin_required
 from sqlalchemy import func
 
@@ -288,34 +300,48 @@ def add_program_subject(id):
         subject_id = request.form.get('subject_id')
         is_core = request.form.get('is_core') == 'on'
 
-        # --- LOGIC FOR SHORT COURSES (< 1 Year) ---
+        # --- LOGIC FOR SHORT COURSES ---
         current_duration = program.duration_type.lower().strip() if program.duration_type else ""
 
-        if current_duration == 'short course':
+        if 'short' in current_duration or 'module' in current_duration:
+            # Short course: default to Year 1, no semester
             year = 1
             semester = None
         else:
-            year = request.form.get('year', type=int)
-            semester = request.form.get('semester', type=int)
+            # Regular course: get year and semester from form
+            year_id = request.form.get('year_id', type=int)
+            semester_id = request.form.get('semester_id', type=int)
             
             # Validation: Ensure they didn't leave year/semester blank
-            if not year or not semester:
+            if not year_id or not semester_id:
                 flash("Year and Semester are required for standard programs.", "danger")
                 return redirect(request.referrer)
+            
+            # Get the actual year number and semester number from settings
+            year_obj = YearOfStudy.query.get(year_id)
+            semester_obj = Semester.query.get(semester_id)
+            
+            if not year_obj or not semester_obj:
+                flash("Invalid year or semester selected.", "danger")
+                return redirect(request.referrer)
+            
+            # Use year_number and semester_number from the objects
+            year = year_obj.year_number
+            semester = semester_obj.semester_number
 
-        # 👉 FIX 1: Convert empty subject to None
+        # Convert empty subject to None
         if not subject_id:
             flash("Please select a subject before submitting.", "danger")
             return redirect(request.referrer)
 
-        # 👉 FIX 2: Convert subject_id to integer
+        # Convert subject_id to integer
         try:
             subject_id = int(subject_id)
         except ValueError:
             flash("Invalid subject ID.", "danger")
             return redirect(request.referrer)
 
-        # 👉 FIX 3: Check if subject already assigned
+        # Check if subject already assigned
         existing = ProgramSubject.query.filter_by(
             program_id=program.id,
             subject_id=subject_id
@@ -325,7 +351,7 @@ def add_program_subject(id):
             flash('Subject is already assigned to this program.', 'warning')
             return redirect(url_for('program.add_program_subject', id=id))
 
-        # 👉 FIX 4: Add subject safely
+        # Add subject safely
         try:
             program_subject = ProgramSubject(
                 program_id=program.id,
@@ -340,10 +366,12 @@ def add_program_subject(id):
             return redirect(url_for('program.manage_program_subjects', id=id))
         except Exception as e:
             db.session.rollback()
-            flash(f"Error adding subject: {e}", "danger")
+            flash(f"Error adding subject: {str(e)}", "danger")
+            import traceback
+            traceback.print_exc()  # Print full error to console
             return redirect(request.referrer)
 
-    # Load available subjects logic stays the same
+    # GET REQUEST - Load available subjects and settings
     assigned_subject_ids = [
         ps.subject_id for ps in ProgramSubject.query.filter_by(program_id=program.id).all()
     ]
@@ -355,15 +383,19 @@ def add_program_subject(id):
         if assigned_subject_ids
         else Subject.query.order_by(Subject.subject_name).all()
     )
+    
+    # Fetch years and semesters from settings - ORDER BY to ensure proper display
+    years = YearOfStudy.query.order_by(YearOfStudy.year_number).all()
+    semesters = Semester.query.order_by(Semester.semester_number).all()
 
     return render_template(
         'admin/add_program_subject.html',
         program=program,
-        subjects=available_subjects
+        subjects=available_subjects,
+        years=years,
+        semesters=semesters
     )
     
-    
-
 @program_bp.route('/<int:id>/subjects/<int:ps_id>/edit', methods=['GET', 'POST'])
 @login_required
 @admin_required

@@ -5,13 +5,13 @@ from app.extensions import db
 from app.models import (
     User, Admin, Lecturer, Student, LecturerSubject,
     Subject, Program, Enrollment, Result, Payment, Invoice,
-    StudentRoom, Room, Hostel, ProgramSubject, FeeItem, Department,
+    StudentRoom, Room, Hostel, ProgramSubject, FeeItem, Department, LecturerProgram,
     EducationLevel, YearOfStudy, PaymentMethod, Semester, EducationLevel, YearOfStudy
 )
 from decimal import Decimal
 from app.utils.decorators import admin_required
 from app.models import Program
-from sqlalchemy import func, extract
+from sqlalchemy import func, extract, or_
 from sqlalchemy.sql import exists
 from sqlalchemy.orm import joinedload
 from datetime import datetime, date, timedelta
@@ -22,8 +22,6 @@ from app.models import (
     SettingAmount,
     StudentStatus
 )
-
-
 
 super_admin_bp = Blueprint('super_admin', __name__, template_folder='../templates/super_admin')
 
@@ -109,31 +107,41 @@ def edit_user(user_id):
     
     return render_template('edit_user.html', user=user)
 
-# --- Delete User ---
+# --- User List (Admin & Super Admin only) ---
+@super_admin_bp.route('/users')
+@login_required
+@super_admin_required
+def user_list():
+    users = User.query.filter(
+        User.role.in_(['admin', 'super_admin'])
+    ).order_by(User.user_id.desc()).all()
+
+    return render_template('super_admin/user_list.html', users=users)
+
+# --- Delete User (LINK BASED) ---
 @super_admin_bp.route('/delete_user/<int:user_id>')
 @login_required
 @super_admin_required
 def delete_user(user_id):
     user = User.query.get_or_404(user_id)
-    
+
     # Prevent deleting yourself
     if user.user_id == current_user.user_id:
         flash("You cannot delete your own account!", "danger")
-        return redirect(url_for('dashboard.dashboard'))
-    
-    # Delete associated profile records
-    if user.role == 'admin':
-        Admin.query.filter_by(user_id=user.user_id).delete()
-    elif user.role == 'lecturer':
-        Lecturer.query.filter_by(user_id=user.user_id).delete()
-    elif user.role == 'student':
-        Student.query.filter_by(user_id=user.user_id).delete()
-    
+        return redirect(url_for('super_admin.user_list'))
+
+    # Prevent deleting last super admin
+    if user.role == 'super_admin':
+        super_admin_count = User.query.filter_by(role='super_admin').count()
+        if super_admin_count <= 1:
+            flash("You cannot delete the last Super Admin!", "danger")
+            return redirect(url_for('super_admin.user_list'))
+
     db.session.delete(user)
     db.session.commit()
-    
-    flash(f"User {user.username} deleted successfully!", "success")
-    return redirect(url_for('dashboard.dashboard')) 
+
+    flash("User deleted successfully!", "success")
+    return redirect(url_for('super_admin.user_list'))
 
 # ==================== STUDENT MANAGEMENT ====================
 @super_admin_bp.route('/students')
@@ -215,11 +223,16 @@ def student_detail(student_id):
     
     program_subjects = Subject.query.filter_by(program_id=student.program_id).all()
 
-    # Get room assignment
-    room_assignment = StudentRoom.query.filter_by(
-        student_id=student.id,
-        check_out_date=None
-    ).join(Room).join(Hostel).first()
+    # ✅ FIXED: Get room assignment using student.student_id (enrollment ID)
+    room_assignment = StudentRoom.query.filter(
+        StudentRoom.student_id == student.student_id,  # Use enrollment ID, not database ID
+        or_(
+            StudentRoom.check_out_date == None,
+            StudentRoom.check_out_date == ''
+        )
+    ).first()
+    
+    # Get available rooms
     available_rooms = Room.query.filter(
         Room.occupants < Room.capacity
     ).join(Hostel).order_by(Hostel.hostel_name, Room.room_number).all()
@@ -234,7 +247,7 @@ def student_detail(student_id):
                          invoices=invoices,
                          total_paid=format_currency(total_paid),
                          total_balance=format_currency(total_balance),
-                         room_assignment=room_assignment)
+                         room_assignment=room_assignment)   
 
 @super_admin_bp.route('/students/add', methods=['GET', 'POST'])
 @login_required
@@ -766,11 +779,514 @@ def program_enrollments():
     enrollments = SimplePagination(items, page, per_page, total)
     programs = Program.query.all()
     
-    return render_template('admin/program_enrollments.html',
+
+    return render_template('admin/program_enrollments.html'
+    ,
                          enrollments=enrollments,
                          programs=programs,
                          selected_status=status,
                          selected_program=program_id)
+
+# ==================== SIMPLIFIED ADMIN/SUPER ADMIN TEACHING ASSIGNMENTS ====================
+
+@super_admin_bp.route('/my-teaching')
+@login_required
+def my_teaching_assignments():
+    """View current user's teaching assignments (for Admin/Super Admin who also teach)"""
+    
+    # Check if current user has a lecturer profile
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    
+    if not lecturer:
+        # No lecturer profile yet
+        flash('You do not have a lecturer profile. Create one to start teaching.', 'info')
+        return redirect(url_for('super_admin.create_teaching_profile'))
+    
+    # Get the program this lecturer teaches
+    program = Program.query.get(lecturer.program_id) if lecturer.program_id else None
+    
+    if not program:
+        flash('No program assigned to your teaching profile.', 'warning')
+        return redirect(url_for('super_admin.edit_teaching_profile'))
+    
+    # Get ALL subjects in this program from ProgramSubject
+    program_subjects = ProgramSubject.query.filter_by(
+        program_id=program.id
+    ).all()
+    
+    subject_ids = [ps.subject_id for ps in program_subjects]
+    
+    # Get subject details with enrollment counts
+    assigned_subjects = []
+    for ps in program_subjects:
+        subject = Subject.query.get(ps.subject_id)
+        if subject:
+            # Count students enrolled in this subject
+            enrollment_count = Enrollment.query.filter_by(
+                subject_id=subject.id,
+                status='enrolled'
+            ).count()
+            
+            assigned_subjects.append({
+                'subject': subject,
+                'program_subject': ps,  # Include year/semester info
+                'enrollment_count': enrollment_count
+            })
+    
+    # Get ALL students enrolled in this program
+    students = Student.query.filter_by(
+        program_id=program.id,
+        status='active'
+    ).order_by(Student.full_name).all()
+    
+    # Get recent results entered by this lecturer
+    recent_results = Result.query.filter_by(
+        lecturer_id=lecturer.lecturer_id
+    ).order_by(Result.exam_date.desc()).limit(10).all()
+    
+    # Statistics
+    total_students = len(students)
+    total_subjects = len(assigned_subjects)
+    total_results = Result.query.filter_by(lecturer_id=lecturer.lecturer_id).count()
+    
+    return render_template('super_admin/my_teaching.html',
+                         lecturer=lecturer,
+                         program=program,
+                         assigned_subjects=assigned_subjects,
+                         students=students,
+                         recent_results=recent_results,
+                         total_students=total_students,
+                         total_subjects=total_subjects,
+                         total_results=total_results)
+
+
+@super_admin_bp.route('/create-teaching-profile', methods=['GET', 'POST'])
+@login_required
+def create_teaching_profile():
+    """Create a lecturer profile for an Admin/Super Admin"""
+    
+    # Check if already has lecturer profile
+    existing_lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first()
+    if existing_lecturer:
+        flash('You already have a teaching profile!', 'info')
+        return redirect(url_for('super_admin.my_teaching_assignments'))
+    
+    if request.method == 'POST':
+        full_name = request.form.get('full_name')
+        phone = request.form.get('phone')
+        qualification = request.form.get('qualification')
+        department = request.form.get('department')
+        office = request.form.get('office')
+        program_id = request.form.get('program_id')
+        
+        if not program_id:
+            flash('Please select a program to teach!', 'danger')
+            return redirect(url_for('super_admin.create_teaching_profile'))
+        
+        try:
+            # Create lecturer profile linked to current user
+            lecturer = Lecturer(
+                user_id=current_user.user_id,
+                full_name=full_name or current_user.username,
+                phone=phone,
+                qualification=qualification,
+                department=department,
+                office=office,
+                program_id=int(program_id)
+            )
+            db.session.add(lecturer)
+            db.session.commit()
+            
+            # Get program details
+            program = Program.query.get(int(program_id))
+            
+            # Count subjects and students
+            subject_count = ProgramSubject.query.filter_by(program_id=int(program_id)).count()
+            student_count = Student.query.filter_by(program_id=int(program_id), status='active').count()
+            
+            flash(f'Teaching profile created for {program.program_name}!', 'success')
+            flash(f'You now have access to {subject_count} subject(s) and {student_count} student(s).', 'info')
+            return redirect(url_for('super_admin.my_teaching_assignments'))
+        
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error creating teaching profile: {str(e)}', 'danger')
+            import traceback
+            traceback.print_exc()
+    
+    # GET request
+    programs = Program.query.all()
+    departments = Department.query.order_by(Department.name.asc()).all()
+    
+    return render_template('super_admin/create_teaching_profile.html',
+                         programs=programs,
+                         departments=departments)
+
+
+@super_admin_bp.route('/edit-teaching-profile', methods=['GET', 'POST'])
+@login_required
+def edit_teaching_profile():
+    """Edit current user's teaching profile"""
+    
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first_or_404()
+    
+    if request.method == 'POST':
+        full_name = request.form.get('full_name')
+        phone = request.form.get('phone')
+        qualification = request.form.get('qualification')
+        department = request.form.get('department')
+        office = request.form.get('office')
+        program_id = request.form.get('program_id')
+        
+        if not program_id:
+            flash('Please select a program!', 'danger')
+            return redirect(url_for('super_admin.edit_teaching_profile'))
+        
+        try:
+            # Update lecturer profile
+            lecturer.full_name = full_name
+            lecturer.phone = phone
+            lecturer.qualification = qualification
+            lecturer.department = department
+            lecturer.office = office
+            lecturer.program_id = int(program_id)
+            
+            db.session.commit()
+            
+            # Get program details
+            program = Program.query.get(int(program_id))
+            subject_count = ProgramSubject.query.filter_by(program_id=int(program_id)).count()
+            student_count = Student.query.filter_by(program_id=int(program_id), status='active').count()
+            
+            flash(f'Teaching profile updated for {program.program_name}!', 'success')
+            flash(f'You now have access to {subject_count} subject(s) and {student_count} student(s).', 'info')
+            return redirect(url_for('super_admin.my_teaching_assignments'))
+        
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating profile: {str(e)}', 'danger')
+            import traceback
+            traceback.print_exc()
+    
+    # GET request
+    programs = Program.query.all()
+    departments = Department.query.order_by(Department.name.asc()).all()
+    
+    return render_template('super_admin/create_teaching_profile.html',
+                         lecturer=lecturer,
+                         programs=programs,
+                         departments=departments)
+
+
+@super_admin_bp.route('/my-teaching/subject/<int:subject_id>/students')
+@login_required
+def my_teaching_subject_students(subject_id):
+    """View all students in a specific subject with their results"""
+    
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first_or_404()
+    subject = Subject.query.get_or_404(subject_id)
+    
+    # Verify this subject belongs to the lecturer's program
+    program_subject = ProgramSubject.query.filter_by(
+        program_id=lecturer.program_id,
+        subject_id=subject_id
+    ).first()
+    
+    if not program_subject:
+        flash('This subject does not belong to your program.', 'danger')
+        return redirect(url_for('super_admin.my_teaching_assignments'))
+    
+    # Get ALL students from the program (not just enrolled in this subject)
+    students = Student.query.filter_by(
+        program_id=lecturer.program_id,
+        status='active'
+    ).order_by(Student.full_name).all()
+    
+    # Get results for each student
+    student_data = []
+    for student in students:
+        # Check if student is enrolled in this subject
+        enrollment = Enrollment.query.filter_by(
+            student_id=student.id,
+            subject_id=subject_id
+        ).first()
+        
+        # Get result if exists
+        result = Result.query.filter_by(
+            student_id=student.id,
+            subject_id=subject_id,
+            lecturer_id=lecturer.lecturer_id
+        ).first()
+        
+        student_data.append({
+            'student': student,
+            'enrollment': enrollment,
+            'result': result
+        })
+    
+    return render_template('super_admin/teaching_subject_students.html',
+                         subject=subject,
+                         program_subject=program_subject,
+                         student_data=student_data,
+                         lecturer=lecturer)
+
+
+@super_admin_bp.route('/my-teaching/add-result', methods=['GET', 'POST'])
+@login_required
+def teaching_add_result():
+    """Add or update individual student result with comments"""
+    
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first_or_404()
+    
+    if request.method == 'POST':
+        student_id = request.form.get('student_id', type=int)
+        subject_id = request.form.get('subject_id', type=int)
+        marks = request.form.get('marks', type=float)
+        exam_date_str = request.form.get('exam_date')
+        comments = request.form.get('comments', '').strip()
+        
+        # Validate marks
+        if marks is None or marks < 0 or marks > 100:
+            flash('Marks must be between 0 and 100.', 'danger')
+            return redirect(url_for('super_admin.teaching_add_result'))
+        
+        # Parse exam date
+        try:
+            exam_date = datetime.strptime(exam_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'danger')
+            return redirect(url_for('super_admin.teaching_add_result'))
+        
+        # Verify student belongs to lecturer's program
+        student = Student.query.filter_by(
+            id=student_id,
+            program_id=lecturer.program_id
+        ).first()
+        
+        if not student:
+            flash('Student not found in your program.', 'danger')
+            return redirect(url_for('super_admin.teaching_add_result'))
+        
+        # Verify subject belongs to lecturer's program
+        program_subject = ProgramSubject.query.filter_by(
+            program_id=lecturer.program_id,
+            subject_id=subject_id
+        ).first()
+        
+        if not program_subject:
+            flash('Subject not found in your program.', 'danger')
+            return redirect(url_for('super_admin.teaching_add_result'))
+        
+        try:
+            # Check if result already exists
+            existing_result = Result.query.filter_by(
+                student_id=student_id,
+                subject_id=subject_id,
+                lecturer_id=lecturer.lecturer_id
+            ).first()
+            
+            # Calculate grade
+            grade = calculate_grade(marks)
+            
+            if existing_result:
+                # Update existing result
+                existing_result.score = marks
+                existing_result.grade = grade
+                existing_result.exam_date = exam_date
+                # Add comments field if it exists in your Result model
+                # existing_result.comments = comments
+                flash('Result updated successfully!', 'success')
+            else:
+                # Create new result
+                result = Result(
+                    student_id=student_id,
+                    subject_id=subject_id,
+                    lecturer_id=lecturer.lecturer_id,
+                    score=marks,
+                    grade=grade,
+                    exam_date=exam_date
+                    # comments=comments  # Add if field exists
+                )
+                db.session.add(result)
+                flash('Result added successfully!', 'success')
+            
+            db.session.commit()
+            
+            # Redirect back to subject students page
+            return redirect(url_for('super_admin.my_teaching_subject_students', subject_id=subject_id))
+        
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error saving result: {str(e)}', 'danger')
+            import traceback
+            traceback.print_exc()
+    
+    # GET request - show form
+    # Get pre-selected student and subject from query params
+    student_id = request.args.get('student_id', type=int)
+    subject_id = request.args.get('subject_id', type=int)
+    
+    # Get all subjects in lecturer's program
+    program_subjects = ProgramSubject.query.filter_by(
+        program_id=lecturer.program_id
+    ).all()
+    subject_ids = [ps.subject_id for ps in program_subjects]
+    subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+    
+    # Get all students in lecturer's program
+    students = Student.query.filter_by(
+        program_id=lecturer.program_id,
+        status='active'
+    ).order_by(Student.full_name).all()
+    
+    # Get existing result if editing
+    existing_result = None
+    if student_id and subject_id:
+        existing_result = Result.query.filter_by(
+            student_id=student_id,
+            subject_id=subject_id,
+            lecturer_id=lecturer.lecturer_id
+        ).first()
+    
+    return render_template('super_admin/teaching_add_result.html',
+                         subjects=subjects,
+                         students=students,
+                         lecturer=lecturer,
+                         selected_student_id=student_id,
+                         selected_subject_id=subject_id,
+                         existing_result=existing_result)
+
+
+@super_admin_bp.route('/my-teaching/bulk-results/<int:subject_id>', methods=['GET', 'POST'])
+@login_required
+def teaching_bulk_add_results(subject_id):
+    """Bulk add/update results for all students in a subject"""
+    
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first_or_404()
+    subject = Subject.query.get_or_404(subject_id)
+    today = datetime.now().strftime('%Y-%m-%d')
+    # Verify subject belongs to lecturer's program
+    program_subject = ProgramSubject.query.filter_by(
+        program_id=lecturer.program_id,
+        subject_id=subject_id
+    ).first()
+    
+    if not program_subject:
+        flash('This subject does not belong to your program.', 'danger')
+        return redirect(url_for('super_admin.my_teaching_assignments'))
+    
+    if request.method == 'POST':
+        exam_date_str = request.form.get('exam_date')
+        
+        try:
+            exam_date = datetime.strptime(exam_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'danger')
+            return redirect(url_for('super_admin.teaching_bulk_add_results', subject_id=subject_id))
+        
+        success_count = 0
+        error_count = 0
+        
+        # Get all form data
+        form_data = request.form.to_dict()
+        
+        # Process each student's marks
+        for key, value in form_data.items():
+            if key.startswith('marks_'):
+                student_id = int(key.replace('marks_', ''))
+                comments_key = f'comments_{student_id}'
+                comments = form_data.get(comments_key, '').strip()
+                
+                if value and value.strip():
+                    try:
+                        marks = float(value)
+                        
+                        if marks < 0 or marks > 100:
+                            error_count += 1
+                            continue
+                        
+                        grade = calculate_grade(marks)
+                        
+                        # Check if result exists
+                        existing_result = Result.query.filter_by(
+                            student_id=student_id,
+                            subject_id=subject_id,
+                            lecturer_id=lecturer.lecturer_id
+                        ).first()
+                        
+                        if existing_result:
+                            existing_result.score = marks
+                            existing_result.grade = grade
+                            existing_result.exam_date = exam_date
+                            # existing_result.comments = comments
+                        else:
+                            result = Result(
+                                student_id=student_id,
+                                subject_id=subject_id,
+                                lecturer_id=lecturer.lecturer_id,
+                                score=marks,
+                                grade=grade,
+                                exam_date=exam_date
+                                # comments=comments
+                            )
+                            db.session.add(result)
+                        
+                        success_count += 1
+                    except (ValueError, TypeError):
+                        error_count += 1
+                        continue
+        
+        db.session.commit()
+        
+        if success_count > 0:
+            flash(f'Successfully saved {success_count} result(s)!', 'success')
+        if error_count > 0:
+            flash(f'{error_count} result(s) had errors and were skipped.', 'warning')
+        
+        return redirect(url_for('super_admin.my_teaching_subject_students', subject_id=subject_id))
+    
+    # GET request
+    # Get ALL students from the program
+    students = Student.query.filter_by(
+        program_id=lecturer.program_id,
+        status='active'
+    ).order_by(Student.full_name).all()
+    
+    # Get existing results
+    existing_results = {}
+    for student in students:
+        result = Result.query.filter_by(
+            student_id=student.id,
+            subject_id=subject_id,
+            lecturer_id=lecturer.lecturer_id
+        ).first()
+        if result:
+            existing_results[student.id] = result
+    
+    return render_template('super_admin/teaching_bulk_add_results.html',
+                         subject=subject,
+                         program_subject=program_subject,
+                         students=students,
+                         existing_results=existing_results,
+                         lecturer=lecturer,
+                         today=today)
+
+
+# Helper function for grade calculation
+def calculate_grade(marks):
+    """Calculate letter grade from marks"""
+    if marks >= 80:
+        return 'A'
+    elif marks >= 70:
+        return 'B'
+    elif marks >= 60:
+        return 'C'
+    elif marks >= 50:
+        return 'D'
+    elif marks >= 40:
+        return 'E'
+    else:
+        return 'F'
 
 @super_admin_bp.route('/program-enrollments/add', methods=['GET', 'POST'])
 @login_required
@@ -2524,36 +3040,36 @@ def get_available_rooms_api(hostel_id):
 
 # ==================== ROOM ASSIGNMENT ====================
 
-@super_admin_bp.route('/room-assignments')
-@login_required
-@super_admin_required
-def room_assignments():
-    """List all room assignments"""
-    page = request.args.get('page', 1, type=int)
-    status = request.args.get('status', 'active')
-    hostel_id = request.args.get('hostel', type=int)
-    
-    query = StudentRoom.query.join(Student).join(Room).join(Hostel)
-    
-    if status == 'active':
-        query = query.filter(StudentRoom.check_out_date == None)
-    elif status == 'checked_out':
-        query = query.filter(StudentRoom.check_out_date != None)
-    
-    if hostel_id:
-        query = query.filter(Hostel.hostel_id == hostel_id)
-    
-    assignments = query.order_by(StudentRoom.check_in_date.desc()).paginate(
-        page=page, per_page=20, error_out=False
-    )
-    
-    hostels = Hostel.query.all()
-    
-    return render_template('super_admin/room_assignments.html',
-                         assignments=assignments,
-                         status=status,
-                         hostels=hostels,
-                         selected_hostel=hostel_id)
+    @super_admin_bp.route('/room-assignments')
+    @login_required
+    @super_admin_required
+    def room_assignments():
+        """List all room assignments"""
+        page = request.args.get('page', 1, type=int)
+        status = request.args.get('status', 'active')
+        hostel_id = request.args.get('hostel', type=int)
+        
+        query = StudentRoom.query.join(Student).join(Room).join(Hostel)
+        
+        if status == 'active':
+            query = query.filter(StudentRoom.check_out_date == None)
+        elif status == 'checked_out':
+            query = query.filter(StudentRoom.check_out_date != None)
+        
+        if hostel_id:
+            query = query.filter(Hostel.hostel_id == hostel_id)
+        
+        assignments = query.order_by(StudentRoom.check_in_date.desc()).paginate(
+            page=page, per_page=20, error_out=False
+        )
+        
+        hostels = Hostel.query.all()
+        
+        return render_template('super_admin/room_assignments.html',
+                            assignments=assignments,
+                            status=status,
+                            hostels=hostels,
+                            selected_hostel=hostel_id)
 
 @super_admin_bp.route('/room-assignments/assign', methods=['GET', 'POST'])
 @login_required

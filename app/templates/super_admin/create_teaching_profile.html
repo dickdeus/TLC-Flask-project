@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{% if lecturer %}Edit{% else %}Create{% endif %} Teaching Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        {% if lecturer %}Edit{% else %}Create{% endif %} Teaching Profile
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   value="{{ lecturer.full_name if lecturer else current_user.username }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="text" class="form-control" id="phone" name="phone" 
+                                   value="{{ lecturer.phone if lecturer else '' }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="qualification" class="form-label">Qualification</label>
+                            <input type="text" class="form-control" id="qualification" name="qualification" 
+                                   value="{{ lecturer.qualification if lecturer else '' }}"
+                                   placeholder="e.g., PhD in Computer Science">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="department" class="form-label">Department</label>
+                            <select class="form-select" id="department" name="department">
+                                <option value="">Select Department (Optional)</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.name }}" 
+                                        {% if lecturer and lecturer.department == dept.name %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="office" class="form-label">Office</label>
+                            <input type="text" class="form-control" id="office" name="office" 
+                                   value="{{ lecturer.office if lecturer else '' }}"
+                                   placeholder="e.g., Room 205">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="program_id" class="form-label">Program to Teach *</label>
+                            <select class="form-select" id="program_id" name="program_id" required>
+                                <option value="">Select Program</option>
+                                {% for program in programs %}
+                                <option value="{{ program.id }}" 
+                                        {% if lecturer and lecturer.program_id == program.id %}selected{% endif %}>
+                                    {{ program.program_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">You will be automatically assigned to all subjects in this program</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('super_admin.my_teaching_assignments') if lecturer else url_for('dashboard.dashboard') }}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> {% if lecturer %}Update{% else %}Create{% endif %} Profile
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

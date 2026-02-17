@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Students - {{ subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-users"></i> Students Enrolled</h2>
+            <p class="text-muted">{{ subject.subject_code }} - {{ subject.subject_name }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.my_teaching_assignments') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Teaching Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Subject Info Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-book"></i> Subject Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Subject Code:</strong> {{ subject.subject_code }}</p>
+                    <p><strong>Subject Name:</strong> {{ subject.subject_name }}</p>
+                    <p><strong>Program:</strong> {{ subject.program.program_name if subject.program else 'N/A' }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Total Enrolled:</strong> {{ enrollments|length }}</p>
+                    <p><strong>Results Entered:</strong> {{ student_results|length }}</p>
+                    <p><strong>Pending Results:</strong> {{ enrollments|length - student_results|length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Enrolled Students</h5>
+        </div>
+        <div class="card-body">
+            {% if enrollments %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Program</th>
+                            <th>Year</th>
+                            <th>Marks</th>
+                            <th>Grade</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                        {% set result = student_results.get(enrollment.student.id) %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ enrollment.student.student_id }}</td>
+                            <td>
+                                <strong>{{ enrollment.student.full_name }}</strong>
+                            </td>
+                            <td>{{ enrollment.student.email or 'N/A' }}</td>
+                            <td>
+                                {% if enrollment.student.program %}
+                                    {{ enrollment.student.program.program_name }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if enrollment.student.year_of_study %}
+                                    Year {{ enrollment.student.year_of_study }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if result %}
+                                    <span class="badge bg-success">{{ result.marks }}</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Not entered</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if result %}
+                                    <span class="badge bg-primary">{{ result.grade }}</span>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if enrollment.status == 'enrolled' %}
+                                    <span class="badge bg-success">Enrolled</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ enrollment.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('super_admin.student_detail', student_id=enrollment.student.student_id) }}" 
+                                       class="btn btn-outline-primary" title="View Student">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if result %}
+                                    <a href="{{ url_for('lecturer.edit_result', result_id=result.result_id) }}" 
+                                       class="btn btn-outline-warning" title="Edit Result">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% else %}
+                                    <a href="{{ url_for('lecturer.add_result') }}?student_id={{ enrollment.student.id }}&subject_id={{ subject.id }}" 
+                                       class="btn btn-outline-success" title="Add Result">
+                                        <i class="fas fa-plus"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No Students Enrolled</h5>
+                <p class="text-muted">No students are currently enrolled in this subject.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    {% if enrollments %}
+    <div class="card mt-4">
+        <div class="card-header bg-success text-white">
+            <h6 class="mb-0"><i class="fas fa-clipboard-check"></i> Quick Actions</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <a href="{{ url_for('lecturer.add_result') }}?subject_id={{ subject.id }}" 
+                       class="btn btn-success w-100">
+                        <i class="fas fa-plus"></i> Add Results
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-info w-100" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print List
+                    </button>
+                </div>
+                <div class="col-md-4">
+                    <a href="{{ url_for('lecturer.subject_results', subject_id=subject.id) }}" 
+                       class="btn btn-primary w-100">
+                        <i class="fas fa-chart-bar"></i> View All Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+@media print {
+    .btn, .card-header, nav {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}

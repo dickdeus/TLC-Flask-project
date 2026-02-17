@@ -17,10 +17,16 @@ from werkzeug.security import generate_password_hash
 import sys
 from .models import User, Program, Student  # add Student
 from .routes.expenses import expenses_bp
+from datetime import datetime
 
 
 def create_app():
     app = Flask(__name__)
+    @app.context_processor
+
+    def inject_datetime():
+        return dict(datetime=datetime)
+
     app.config.from_object('config.Config')
 
     db.init_app(app)

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Add Result - Teaching{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-plus-circle"></i> Add/Update Result</h2>
+                    <p class="text-muted">Record student marks and grades</p>
+                </div>
+                <a href="{{ url_for('super_admin.my_teaching_assignments') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-edit"></i> Result Entry Form</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Subject <span class="text-danger">*</span></label>
+                                <select class="form-select" name="subject_id" id="subject_id" required>
+                                    <option value="">-- Select Subject --</option>
+                                    {% for subject in subjects %}
+                                    <option value="{{ subject.id }}" 
+                                        {% if request.args.get('subject_id') == subject.id|string %}selected{% endif %}>
+                                        {{ subject.subject_code }} - {{ subject.subject_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Student <span class="text-danger">*</span></label>
+                                <select class="form-select" name="student_id" id="student_id" required>
+                                    <option value="">-- Select Student --</option>
+                                    {% for student in students %}
+                                    <option value="{{ student.id }}"
+                                        {% if request.args.get('student_id') == student.id|string %}selected{% endif %}>
+                                        {{ student.student_id }} - {{ student.full_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Score (0-100) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="score" 
+                                       min="0" max="100" step="0.01" required
+                                       placeholder="Enter score">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Exam Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="exam_date" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Progress Remarks (Optional)</label>
+                            <textarea class="form-control" name="remarks" rows="3" 
+                                      placeholder="Add comments about student's progress..."></textarea>
+                            <small class="text-muted">Note: Remarks feature will be fully implemented in the next update</small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-save"></i> Save Result
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card border-0 shadow-sm mt-3">
+                <div class="card-body">
+                    <h6 class="text-muted"><i class="fas fa-info-circle"></i> Grading Scale</h6>
+                    <div class="row text-center mt-3">
+                        <div class="col">
+                            <span class="badge bg-success p-2">A: 80-100</span>
+                        </div>
+                        <div class="col">
+                            <span class="badge bg-info p-2">B: 70-79</span>
+                        </div>
+                        <div class="col">
+                            <span class="badge bg-primary p-2">C: 60-69</span>
+                        </div>
+                        <div class="col">
+                            <span class="badge bg-warning p-2">D: 50-59</span>
+                        </div>
+                        <div class="col">
+                            <span class="badge bg-danger p-2">F: 0-49</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-set today's date
+document.querySelector('input[name="exam_date"]').valueAsDate = new Date();
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}My Programs - Lecturer Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-graduation-cap"></i> My Programs</h2>
+            <p class="text-muted">Programs you are currently teaching</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('lecturer.available_programs') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add Program
+            </a>
+            <a href="{{ url_for('lecturer.dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    {% if program_data %}
+    <div class="row">
+        {% for item in program_data %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 {{ 'border-primary' if item.is_primary else '' }}">
+                <div class="card-header bg-{{ 'primary' if item.is_primary else 'secondary' }} text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        {{ item.program.program_name }}
+                        {% if item.is_primary %}
+                        <span class="badge bg-light text-primary ms-2">Primary</span>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        <i class="fas fa-building"></i> Department: <strong>{{ item.program.department or 'N/A' }}</strong>
+                    </p>
+                    
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <h4 class="mb-0 text-primary">{{ item.subject_count }}</h4>
+                                <small class="text-muted">Subjects</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <h4 class="mb-0 text-success">{{ item.student_count }}</h4>
+                                <small class="text-muted">Students</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if item.program.description %}
+                    <p class="small text-muted">{{ item.program.description[:100] }}...</p>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar"></i> 
+                            Added: {{ item.assignment.assigned_date.strftime('%Y-%m-%d') }}
+                        </small>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="btn-group w-100" role="group">
+                        <a href="{{ url_for('lecturer.program_subjects', program_id=item.program.id) }}" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-book"></i> View Subjects
+                        </a>
+                        {% if not item.is_primary %}
+                        <button type="button" 
+                                class="btn btn-sm btn-outline-danger"
+                                onclick="confirmRemove('{{ item.program.program_name }}', {{ item.program.id }})">
+                            <i class="fas fa-trash"></i> Remove
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> 
+        You are not currently assigned to any programs. 
+        <a href="{{ url_for('lecturer.available_programs') }}" class="alert-link">Browse available programs</a>
+    </div>
+    {% endif %}
+
+    <!-- Department Info Card -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">
+                <i class="fas fa-building"></i> Your Department: 
+                <strong>{{ lecturer_info.department or 'Not Assigned' }}</strong>
+            </h5>
+            <p class="text-muted mb-0">
+                You can only teach programs within your department. 
+                Contact administration if you need to teach programs from other departments.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Remove Program Modal -->
+<form id="removeForm" method="POST" style="display: none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+
+<script>
+function confirmRemove(programName, programId) {
+    if (confirm(`Are you sure you want to stop teaching "${programName}"?\n\nThis will remove your access to all subjects and students in this program.`)) {
+        const form = document.getElementById('removeForm');
+        form.action = "{{ url_for('lecturer.remove_program', program_id=0) }}".replace('0', programId);
+        form.submit();
+    }
+}
+</script>
+
+{% endblock %}

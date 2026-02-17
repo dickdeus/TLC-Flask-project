@@ -149,4 +149,15 @@ CREATE TABLE invoices (
     FOREIGN KEY (student_id) REFERENCES users(id)
 );
 
-
+CREATE TABLE lecturer_programs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    lecturer_id INT NOT NULL,
+    program_id INT NOT NULL,
+    is_primary BOOLEAN DEFAULT FALSE,
+    assigned_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+    assigned_by_id INT,
+    FOREIGN KEY (lecturer_id) REFERENCES lecturers(lecturer_id) ON DELETE CASCADE,
+    FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE,
+    FOREIGN KEY (assigned_by_id) REFERENCES users(user_id) ON DELETE SET NULL,
+    UNIQUE KEY unique_lecturer_program (lecturer_id, program_id)
+);

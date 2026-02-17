@@ -268,9 +268,12 @@
                         </a>
                         <a href="{{ url_for('super_admin.add_lecturer') }}" class="btn btn-outline-success">
                             <i class="bi bi-person-badge me-2"></i>Add Lecturer
-                        </a>
                         <a href="{{ url_for('super_admin.create_user') }}" class="btn btn-outline-info">
                             <i class="bi bi-shield-plus me-2"></i>Create User
+                        </a>
+
+                        <a href="{{ url_for('super_admin.user_list') }}" class="btn btn-outline-dark">
+                            <i class="bi bi-people me-2"></i>View Users
                         </a>
                         <a href="{{ url_for('super_admin.assign_room') }}" class="btn btn-outline-warning">
                             <i class="bi bi-door-open me-2"></i>Assign Room

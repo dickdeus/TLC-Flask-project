@@ -185,6 +185,11 @@
                     </a>
                 </div>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('super_admin.my_teaching_assignments') }}">
+                    <i class="fas fa-chalkboard-teacher"></i> My Teaching
+                </a>
+            </li>
             <li class="nav-item mb-2">
                 <a class="nav-link sidebar-link" href="{{ url_for('super_admin.lecturers') }}">
                     <i class="bi bi-person-video3 me-2"></i> Lecturers
@@ -294,6 +299,11 @@
                     <i class="bi bi-people me-2"></i> Students
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('super_admin.my_teaching_assignments') }}">
+                    <i class="fas fa-chalkboard-teacher"></i> My Teaching
+                </a>
+            </li>
             <li class="nav-item mb-2">
                 <a class="nav-link sidebar-link" href="{{ url_for('super_admin.program_enrollments') }}">
                     <i class="bi bi-person-check me-2"></i> Enrollments
@@ -365,7 +375,34 @@
                     <i class="bi bi-speedometer2 me-2"></i> Dashboard Lecturer
                 </a>
             </li>
-
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="programsDropdown" role="button" 
+                data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-graduation-cap"></i> Programs
+                </a>
+                <ul class="dropdown-menu" aria-labelledby="programsDropdown">
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('lecturer.my_programs') }}">
+                            <i class="fas fa-list"></i> My Programs
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('lecturer.available_programs') }}">
+                            <i class="fas fa-plus"></i> Add Program
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    {% if programs %}
+                        {% for program in programs %}
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('lecturer.program_subjects', program_id=program.id) }}">
+                                <i class="fas fa-book"></i> {{ program.program_name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    {% endif %}
+                </ul>
+            </li>
             <li class="nav-item mb-2">
                 <a class="nav-link sidebar-link" href="{{ url_for('lecturer.subjects') }}">
                     <i class="bi bi-book me-2"></i> My Subjects

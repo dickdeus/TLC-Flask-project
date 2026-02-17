@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}{{ program.program_name }} - Subjects{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2>
+                <i class="fas fa-book"></i> {{ program.program_name }}
+            </h2>
+            <p class="text-muted">
+                <i class="fas fa-building"></i> {{ program.department or 'N/A' }}
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('lecturer.my_programs') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Programs
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ subject_data|length }}</h3>
+                    <p class="mb-0">Total Subjects</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ subject_data|sum(attribute='enrollment_count') }}</h3>
+                    <p class="mb-0">Total Enrollments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h3 class="mb-0">
+                        {{ subject_data|selectattr('is_core')|list|length }}
+                    </h3>
+                    <p class="mb-0">Core Subjects</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if subject_data %}
+    <!-- Subjects by Year and Semester -->
+    {% set years = subject_data|map(attribute='year')|unique|sort %}
+    
+    {% for year in years %}
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-calendar-alt"></i> 
+                Year {{ year }}
+            </h4>
+        </div>
+        <div class="card-body">
+            {% set year_subjects = subject_data|selectattr('year', 'equalto', year)|list %}
+            {% set semesters = year_subjects|map(attribute='semester')|unique|sort %}
+            
+            {% for semester in semesters %}
+            <h5 class="mt-3 mb-3">
+                <i class="fas fa-bookmark"></i> Semester {{ semester }}
+            </h5>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Subject Code</th>
+                            <th>Subject Name</th>
+                            <th>Credits</th>
+                            <th>Type</th>
+                            <th>Enrollments</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in year_subjects|selectattr('semester', 'equalto', semester) %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.subject.subject_code or 'N/A' }}</strong>
+                            </td>
+                            <td>{{ item.subject.subject_name }}</td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ item.subject.credits or 0 }} credits
+                                </span>
+                            </td>
+                            <td>
+                                {% if item.is_core %}
+                                <span class="badge bg-primary">Core</span>
+                                {% else %}
+                                <span class="badge bg-info">Elective</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-success">
+                                    {{ item.enrollment_count }} students
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('lecturer.subject_students', subject_id=item.subject.id) }}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-users"></i> View Students
+                                </a>
+                                <a href="{{ url_for('lecturer.bulk_add_results', subject_id=item.subject.id) }}" 
+                                   class="btn btn-sm btn-success">
+                                    <i class="fas fa-plus"></i> Add Results
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> 
+        No subjects found in this program.
+    </div>
+    {% endif %}
+
+    <!-- Program Description -->
+    {% if program.description %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-info-circle"></i> Program Description</h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-0">{{ program.description }}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

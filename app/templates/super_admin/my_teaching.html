@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}My Teaching Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-chalkboard-teacher"></i> My Teaching Dashboard</h2>
+            <p class="text-muted">{{ program.program_name if program else 'No Program Assigned' }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.edit_teaching_profile') }}" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Total Students</h6>
+                    <h2>{{ total_students }}</h2>
+                    <small>In {{ program.program_name if program else 'program' }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Program Subjects</h6>
+                    <h2>{{ total_subjects }}</h2>
+                    <small>All subjects in program</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Results Entered</h6>
+                    <h2>{{ total_results }}</h2>
+                    <small>Total results recorded</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Program</h6>
+                    <h5>{{ program.program_name if program else 'None' }}</h5>
+                    <small>{{ program.duration_years if program else 0 }} years</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teaching Profile -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-user"></i> Teaching Profile</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Name:</strong> {{ lecturer.full_name }}</p>
+                    <p><strong>Phone:</strong> {{ lecturer.phone or 'N/A' }}</p>
+                    <p><strong>Qualification:</strong> {{ lecturer.qualification or 'N/A' }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Department:</strong> {{ lecturer.department or 'N/A' }}</p>
+                    <p><strong>Office:</strong> {{ lecturer.office or 'N/A' }}</p>
+                    <p><strong>Program:</strong> {{ program.program_name if program else 'N/A' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Program Subjects -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-book"></i> Program Subjects</h5>
+        </div>
+        <div class="card-body">
+            {% if assigned_subjects %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Subject Code</th>
+                            <th>Subject Name</th>
+                            <th>Year</th>
+                            <th>Semester</th>
+                            <th>Type</th>
+                            <!-- <th>Students Enrolled</th> -->
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in assigned_subjects %}
+                        <tr>
+                            <td><strong>{{ item.subject.subject_code }}</strong></td>
+                            <td>{{ item.subject.subject_name }}</td>
+                            <td>Year {{ item.program_subject.year }}</td>
+                            <td>Semester {{ item.program_subject.semester or 'N/A' }}</td>
+                            <td>
+                                {% if item.program_subject.is_core %}
+                                    <span class="badge bg-primary">Core</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Elective</span>
+                                {% endif %}
+                            </td>
+                            <!-- <td>{{ item.enrollment_count }}</td> -->
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=item.subject.id) }}" 
+                                       class="btn btn-primary" title="View Students">
+                                        <i class="fas fa-users"></i>
+                                    </a>
+                                    <a href="{{ url_for('super_admin.teaching_bulk_add_results', subject_id=item.subject.id) }}" 
+                                       class="btn btn-success" title="Add Results">
+                                        <i class="fas fa-plus"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-warning">
+                <p class="mb-0">No subjects found in this program.</p>
+                <p class="mb-0"><small>Please add subjects to the program first.</small></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Program Students -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-users"></i> Program Students ({{ total_students }})</h5>
+        </div>
+        <div class="card-body">
+            {% if students %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Year</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students[:10] %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ student.student_id }}</td>
+                            <td>{{ student.full_name }}</td>
+                            <td>Year {{ student.year_of_study or 'N/A' }}</td>
+                            <td>{{ student.email or 'N/A' }}</td>
+                            <td>
+                                <a href="{{ url_for('super_admin.student_detail', student_id=student.student_id) }}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if students|length > 10 %}
+            <div class="text-center mt-3">
+                <p class="text-muted">Showing 10 of {{ students|length }} students</p>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-warning">
+                No students enrolled in this program yet.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Results -->
+    <div class="card">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-chart-line"></i> Recent Results Entered</h5>
+        </div>
+        <div class="card-body">
+            {% if recent_results %}
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Subject</th>
+                            <th>Marks</th>
+                            <th>Grade</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in recent_results %}
+                        <tr>
+                            <td>{{ result.student.full_name }}</td>
+                            <td>{{ result.subject.subject_name }}</td>
+                            <td>{{ result.score }}</td>
+                            <td><span class="badge bg-primary">{{ result.grade }}</span></td>
+                            <td>{{ result.exam_date.strftime('%Y-%m-%d') if result.exam_date else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No results entered yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

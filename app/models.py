@@ -123,9 +123,9 @@ class StudentStatusHistory(db.Model):
     def __repr__(self):
         return f'<StatusHistory {self.student_id}: {self.previous_status} → {self.new_status}>'
         
-
 class Lecturer(db.Model):
     __tablename__ = 'lecturers'
+
     lecturer_id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'))
     full_name = db.Column(db.String(120))
@@ -133,11 +133,115 @@ class Lecturer(db.Model):
     qualification = db.Column(db.String(200))
     department = db.Column(db.String(100))
     office = db.Column(db.String(100))
-    program_id = db.Column(db.Integer, db.ForeignKey('programs.id'))  # Changed to 'programs.id'
-    
-    user = db.relationship('User', backref='lecturer_profile')
-    program = db.relationship('Program', backref='lecturers')
 
+    # Primary program
+    program_id = db.Column(db.Integer, db.ForeignKey('programs.id'))
+
+    user = db.relationship('User', backref='lecturer_profile')
+    program = db.relationship('Program', backref='primary_lecturers')
+
+    # ----------------------------
+    # PROGRAM HELPERS
+    # ----------------------------
+
+    @property
+    def programs(self):
+        """Get all programs this lecturer teaches"""
+        assignments = LecturerProgram.query.filter_by(
+            lecturer_id=self.lecturer_id
+        ).all()
+        return [Program.query.get(a.program_id) for a in assignments]
+
+    @property
+    def primary_program(self):
+        """Get the lecturer's primary program"""
+        assignment = LecturerProgram.query.filter_by(
+            lecturer_id=self.lecturer_id,
+            is_primary=True
+        ).first()
+        return Program.query.get(assignment.program_id) if assignment else None
+
+    @property
+    def all_subject_ids(self):
+        """Get all subject IDs across all programs"""
+        assignments = LecturerProgram.query.filter_by(
+            lecturer_id=self.lecturer_id
+        ).all()
+
+        program_ids = [a.program_id for a in assignments]
+
+        if not program_ids:
+            return []
+
+        program_subjects = ProgramSubject.query.filter(
+            ProgramSubject.program_id.in_(program_ids)
+        ).all()
+
+        return [ps.subject_id for ps in program_subjects]
+
+    # ----------------------------
+    # PROGRAM MANAGEMENT
+    # ----------------------------
+
+    def add_program(self, program_id, assigned_by_id=None):
+        """Add a program to this lecturer's teaching assignments"""
+
+        existing = LecturerProgram.query.filter_by(
+            lecturer_id=self.lecturer_id,
+            program_id=program_id
+        ).first()
+
+        if existing:
+            return False, "Already assigned to this program"
+
+        assignment = LecturerProgram(
+            lecturer_id=self.lecturer_id,
+            program_id=program_id,
+            is_primary=False,
+            assigned_by_id=assigned_by_id
+        )
+
+        db.session.add(assignment)
+        db.session.commit()
+        return True, "Program added successfully"
+
+    def remove_program(self, program_id):
+        """Remove a program from this lecturer's teaching assignments"""
+
+        assignment = LecturerProgram.query.filter_by(
+            lecturer_id=self.lecturer_id,
+            program_id=program_id
+        ).first()
+
+        if not assignment:
+            return False, "Not assigned to this program"
+
+        if assignment.is_primary:
+            return False, "Cannot remove primary program"
+
+        db.session.delete(assignment)
+        db.session.commit()
+        return True, "Program removed successfully"
+
+class LecturerProgram(db.Model):
+    """Junction table for many-to-many relationship between lecturers and programs"""
+    __tablename__ = 'lecturer_programs'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    lecturer_id = db.Column(db.Integer, db.ForeignKey('lecturers.lecturer_id'), nullable=False)
+    program_id = db.Column(db.Integer, db.ForeignKey('programs.id'), nullable=False)
+    is_primary = db.Column(db.Boolean, default=False)
+    assigned_date = db.Column(db.DateTime, default=datetime.utcnow)
+    assigned_by_id = db.Column(db.Integer, db.ForeignKey('users.user_id'))
+    
+    # Relationships
+    lecturer = db.relationship('Lecturer', backref='program_assignments')
+    program = db.relationship('Program', backref='lecturer_assignments')
+    assigned_by = db.relationship('User', foreign_keys=[assigned_by_id])
+    
+    __table_args__ = (
+        db.UniqueConstraint('lecturer_id', 'program_id', name='unique_lecturer_program'),
+    )
 
 class Admin(db.Model):
     __tablename__ = 'admins'
@@ -189,12 +293,19 @@ class Enrollment(db.Model):
 
 
 class LecturerSubject(db.Model):
+    """Association between Lecturer and Subject"""
     __tablename__ = 'lecturer_subjects'
+    
     id = db.Column(db.Integer, primary_key=True)
-    lecturer_id = db.Column(db.Integer, db.ForeignKey('lecturers.lecturer_id'))
-    subject_id = db.Column(db.Integer, db.ForeignKey('subjects.id'))
-    program_id = db.Column(db.Integer, db.ForeignKey('programs.id'))
-
+    lecturer_id = db.Column(db.Integer, db.ForeignKey('lecturers.lecturer_id'), nullable=False)
+    subject_id = db.Column(db.Integer, db.ForeignKey('subjects.id'), nullable=False)  # or 'subjects.subject_id'
+    
+    # ✅ ADD THESE RELATIONSHIPS IF MISSING
+    lecturer = db.relationship('Lecturer', backref='lecturer_subjects')
+    subject = db.relationship('Subject', backref='lecturer_subjects')
+    
+    def __repr__(self):
+        return f'<LecturerSubject Lecturer:{self.lecturer_id} Subject:{self.subject_id}>'
 
 class Result(db.Model):
     __tablename__ = 'results'

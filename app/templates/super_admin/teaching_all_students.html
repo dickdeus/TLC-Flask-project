@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}All My Students{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-users"></i> All My Students</h2>
+            <p class="text-muted">Students enrolled in all subjects you're teaching</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.my_teaching_assignments') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Teaching Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Total Students</h6>
+                    <h2>{{ total_students }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Teaching Subjects</h6>
+                    <h2>{{ total_subjects }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Active Enrollments</h6>
+                    <h2>{{ enrollments|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h6 class="card-title">Programs</h6>
+                    <h2>{{ programs|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h6 class="mb-0"><i class="fas fa-filter"></i> Filters</h6>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('super_admin.teaching_all_students') }}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Subject</label>
+                        <select name="subject_id" class="form-select">
+                            <option value="">All Subjects</option>
+                            {% for subject in subjects %}
+                            <option value="{{ subject.id }}" {% if selected_subject == subject.id|string %}selected{% endif %}>
+                                {{ subject.subject_code }} - {{ subject.subject_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Program</label>
+                        <select name="program_id" class="form-select">
+                            <option value="">All Programs</option>
+                            {% for program in programs %}
+                            <option value="{{ program.id }}" {% if selected_program == program.id|string %}selected{% endif %}>
+                                {{ program.program_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Search Student</label>
+                        <input type="text" name="search" class="form-control" 
+                               placeholder="Name or Student ID" value="{{ search_query }}">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Student List</h5>
+                <button onclick="window.print()" class="btn btn-light btn-sm">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if enrollments %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Program</th>
+                            <th>Year</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th class="no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ enrollment.student.student_id }}</strong></td>
+                            <td>{{ enrollment.student.full_name }}</td>
+                            <td>{{ enrollment.student.email or 'N/A' }}</td>
+                            <td>
+                                {% if enrollment.student.program %}
+                                    {{ enrollment.student.program.program_name }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if enrollment.student.year_of_study %}
+                                    Year {{ enrollment.student.year_of_study }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ enrollment.subject.subject_code }}</small><br>
+                                <small class="text-muted">{{ enrollment.subject.subject_name }}</small>
+                            </td>
+                            <td>
+                                {% if enrollment.status == 'enrolled' %}
+                                    <span class="badge bg-success">Enrolled</span>
+                                {% elif enrollment.status == 'completed' %}
+                                    <span class="badge bg-primary">Completed</span>
+                                {% elif enrollment.status == 'dropped' %}
+                                    <span class="badge bg-danger">Dropped</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ enrollment.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="no-print">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('super_admin.student_detail', student_id=enrollment.student.student_id) }}" 
+                                       class="btn btn-outline-primary" 
+                                       title="View Student Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=enrollment.subject.id) }}" 
+                                       class="btn btn-outline-info" 
+                                       title="View Subject Class">
+                                        <i class="fas fa-book"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if enrollments|length > 0 %}
+            <div class="card-footer">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        Showing {{ enrollments|length }} enrollment(s)
+                    </small>
+                    <small class="text-muted">
+                        Unique students: {{ total_students }}
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-slash fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted">No Students Found</h5>
+                <p class="text-muted">
+                    {% if search_query or selected_subject or selected_program %}
+                        No students match your filter criteria. Try adjusting your filters.
+                    {% else %}
+                        No students are enrolled in your subjects yet.
+                    {% endif %}
+                </p>
+                {% if search_query or selected_subject or selected_program %}
+                <a href="{{ url_for('super_admin.teaching_all_students') }}" class="btn btn-primary">
+                    <i class="fas fa-redo"></i> Clear Filters
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Subject Breakdown -->
+    {% if enrollments %}
+    <div class="card mt-4">
+        <div class="card-header bg-success text-white">
+            <h6 class="mb-0"><i class="fas fa-chart-pie"></i> Enrollment Breakdown by Subject</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for subject in subjects %}
+                {% set subject_count = enrollments|selectattr('subject_id', 'equalto', subject.id)|list|length %}
+                {% if subject_count > 0 %}
+                <div class="col-md-4 mb-3">
+                    <div class="card border-info">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ subject.subject_code }}</h6>
+                            <p class="card-text text-muted small mb-2">{{ subject.subject_name }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-info">{{ subject_count }} student(s)</span>
+                                <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=subject.id) }}" 
+                                   class="btn btn-sm btn-outline-info">
+                                    View <i class="fas fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+@media print {
+    .no-print, .btn, .card-header, nav, .breadcrumb {
+        display: none !important;
+    }
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ subject.subject_name }} - Students{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-users"></i> {{ subject.subject_name }}</h2>
+                    <p class="text-muted">
+                        <i class="fas fa-code"></i> Subject Code: {{ subject.subject_code or 'N/A' }}
+                    </p>
+                </div>
+                <div class="btn-group">
+                    <a href="{{ url_for('super_admin.my_teaching_assignments') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <a href="{{ url_for('super_admin.teaching_bulk_add_results', subject_id=subject.id) }}" class="btn btn-success">
+                        <i class="fas fa-plus"></i> Bulk Add Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="text-muted mb-1">Total Students</h5>
+                    <h2 class="mb-0">{{ student_data|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="text-muted mb-1">Results Recorded</h5>
+                    <h2 class="mb-0">{{ student_data|selectattr('result')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="text-muted mb-1">Pending Results</h5>
+                    <h2 class="mb-0">{{ student_data|rejectattr('result')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students List -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 py-3">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Enrolled Students</h5>
+        </div>
+        <div class="card-body">
+            {% if student_data %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th class="text-center">Score</th>
+                            <th class="text-center">Grade</th>
+                            <th class="text-center">Exam Date</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in student_data %}
+                        <tr>
+                            <td><strong>{{ item.student.student_id }}</strong></td>
+                            <td>{{ item.student.full_name }}</td>
+                            <td>{{ item.student.email }}</td>
+                            <td class="text-center">
+                                {% if item.result %}
+                                <strong>{{ item.result.score }}</strong>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if item.result %}
+                                <span class="badge 
+                                    {% if item.result.grade in ['A', 'B'] %}bg-success
+                                    {% elif item.result.grade == 'C' %}bg-info
+                                    {% elif item.result.grade == 'D' %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ item.result.grade }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary">Not graded</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if item.result and item.result.exam_date %}
+                                {{ item.result.exam_date.strftime('%d %b %Y') }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('super_admin.teaching_add_result') }}?student_id={{ item.student.id }}&subject_id={{ subject.id }}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-{{ 'edit' if item.result else 'plus' }}"></i> 
+                                    {{ 'Edit' if item.result else 'Add' }}
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No students enrolled in this subject yet</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
