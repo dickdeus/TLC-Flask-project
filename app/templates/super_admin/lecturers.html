@@ -18,7 +18,7 @@
         </div>
     </div>
     
-    {% with messages = get_flashed_messages(with_categories=true) %}
+    <!-- {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
                 <div class="alert alert-{{ category }} alert-dismissible fade show">
@@ -27,7 +27,7 @@
                 </div>
             {% endfor %}
         {% endif %}
-    {% endwith %}
+    {% endwith %} -->
 
     <!-- Summary Cards -->
     <div class="row g-3 mb-4">
@@ -73,6 +73,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-3">
                     <label class="form-label">Search Lecturer</label>
                     <input type="text" 
@@ -147,6 +148,8 @@
                     </thead>
                     <tbody>
                         {% for lecturer in lecturers.items %}
+                        {# Get pre-computed counts for this lecturer #}
+                        {% set counts = lecturer_counts.get(lecturer.lecturer_id, {'subjects': 0, 'students': 0}) %}
                         <tr>
                             <td>{{ loop.index + (lecturers.page - 1) * lecturers.per_page }}</td>
                             <td>
@@ -162,7 +165,11 @@
                                 </small>
                             </td>
                             <td>
-                                <i class="fas fa-envelope text-muted"></i> {{ lecturer.user.email }}
+                                {% if lecturer.user %}
+                                    <i class="fas fa-envelope text-muted"></i> {{ lecturer.user.email }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
                             </td>
                             <td>
                                 {% if lecturer.program %}
@@ -176,19 +183,14 @@
                                 {% endif %}
                             </td>
                             <td>
-                                {% if lecturer.department %}
-                                    <span class="badge bg-info text-wrap" style="max-width: 120px;">
-                                        {{ lecturer.department }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted">-</span>
-                                {% endif %}
+                                {{ lecturer.department or 'N/A' }}
                             </td>
+
+                            {# SUBJECTS - count from program's ProgramSubject, not LecturerSubject #}
                             <td>
-                                {% set subject_count = lecturer.lecturer_subjects|length %}
-                                {% if subject_count > 0 %}
-                                    <span class="badge bg-secondary" title="{{ subject_count }} subject(s) assigned">
-                                        <i class="fas fa-book"></i> {{ subject_count }}
+                                {% if counts.subjects > 0 %}
+                                    <span class="badge bg-secondary" title="{{ counts.subjects }} subject(s) in program">
+                                        <i class="fas fa-book"></i> {{ counts.subjects }}
                                     </span>
                                 {% else %}
                                     <span class="badge bg-light text-dark">
@@ -196,14 +198,12 @@
                                     </span>
                                 {% endif %}
                             </td>
+
+                            {# STUDENTS - active students enrolled in lecturer's program #}
                             <td>
-                                {% set student_count = namespace(total=0) %}
-                                {% for ls in lecturer.lecturer_subjects %}
-                                    {% set student_count.total = student_count.total + (ls.subject.enrollments|selectattr('status', 'equalto', 'enrolled')|list|length) %}
-                                {% endfor %}
-                                {% if student_count.total > 0 %}
-                                    <span class="badge bg-warning text-dark" title="{{ student_count.total }} student(s) enrolled">
-                                        <i class="fas fa-user-graduate"></i> {{ student_count.total }}
+                                {% if counts.students > 0 %}
+                                    <span class="badge bg-warning text-dark" title="{{ counts.students }} active student(s)">
+                                        <i class="fas fa-user-graduate"></i> {{ counts.students }}
                                     </span>
                                 {% else %}
                                     <span class="badge bg-light text-dark">
@@ -211,14 +211,19 @@
                                     </span>
                                 {% endif %}
                             </td>
+
                             <td>
-                                {% if lecturer.user.is_active %}
+                                {% if lecturer.user and lecturer.user.is_active %}
                                     <span class="badge bg-success">
                                         <i class="fas fa-check-circle"></i> Active
                                     </span>
-                                {% else %}
+                                {% elif lecturer.user %}
                                     <span class="badge bg-danger">
                                         <i class="fas fa-times-circle"></i> Inactive
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-question-circle"></i> No Account
                                     </span>
                                 {% endif %}
                             </td>

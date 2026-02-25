@@ -23,6 +23,7 @@
     <div class="row mb-4">
         <div class="col-md-6">
             <form method="GET" action="{{ url_for('program.programs') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="input-group">
                     <input type="text" name="search" class="form-control" 
                            placeholder="Search by program name or department..." 

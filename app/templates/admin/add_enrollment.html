@@ -19,6 +19,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('super_admin.add_program_enrollment') }}" id="enrollmentForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Select Student with Search -->
                         <div class="mb-4">
                             <label for="student_search" class="form-label">

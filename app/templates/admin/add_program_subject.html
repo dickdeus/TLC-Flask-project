@@ -24,6 +24,7 @@
                 <div class="card-body">
                     {% if subjects %}
                     <form method="POST" action="{{ url_for('program.add_program_subject', id=program.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Subject Selection -->
                         <div class="mb-3">
                             <label for="subject_id" class="form-label">

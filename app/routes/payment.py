@@ -33,18 +33,17 @@ def invoice_create(student_id):
     available_fee_items = FeeItem.query.filter_by(is_active=True).all()
     
     if request.method == 'POST':
+        # ... all your existing POST code stays exactly the same ...
         try:
             invoice_type = request.form.get('invoice_type')
-            academic_year = request.form.get('academic_year')  # This will now handle "short_course"
+            academic_year = request.form.get('academic_year')
             semester = request.form.get('semester')
             due_date_str = request.form.get('due_date')
             description_input = request.form.get('description')
             
-            # Get hostel date fields
             hostel_from_date_str = request.form.get('hostel_from_date')
             hostel_to_date_str = request.form.get('hostel_to_date')
             
-            # Get recorded_by info from current user
             recorded_by_id = current_user.user_id
             recorded_by_name = current_user.username
             recorded_by_role = current_user.role
@@ -52,7 +51,6 @@ def invoice_create(student_id):
             amount_to_add = Decimal('0.00')
             new_desc_items = []
 
-            # --- 1. DETERMINE TARGET TYPE ---
             if invoice_type == 'other':
                 target_type = 'other'
             elif invoice_type == 'hostel':
@@ -60,7 +58,6 @@ def invoice_create(student_id):
             else:
                 target_type = 'academic'
 
-            # --- 2. LOGIC FOR DIFFERENT TYPES ---
             if invoice_type == 'academic':
                 fee = calculate_academic_fee(student)
                 if fee > 0:
@@ -82,14 +79,12 @@ def invoice_create(student_id):
                         new_desc_items.append(description_input)
 
             elif invoice_type == 'hostel':
-                # GET MANUAL HOSTEL AMOUNT FROM FORM
                 hostel_amount_input = request.form.get('hostel_amount')
                 
                 if not hostel_amount_input:
                     flash('Please enter the hostel fee amount.', 'danger')
                     return redirect(url_for('payment.invoice_create', student_id=student_id))
                 
-                # Validate hostel dates
                 if not hostel_from_date_str or not hostel_to_date_str:
                     flash('Please select both hostel From Date and To Date.', 'danger')
                     return redirect(url_for('payment.invoice_create', student_id=student_id))
@@ -103,7 +98,6 @@ def invoice_create(student_id):
                     flash('Invalid hostel amount entered.', 'danger')
                     return redirect(url_for('payment.invoice_create', student_id=student_id))
                 
-                # Parse hostel dates
                 try:
                     hostel_from_date = datetime.strptime(hostel_from_date_str, '%Y-%m-%d').date()
                     hostel_to_date = datetime.strptime(hostel_to_date_str, '%Y-%m-%d').date()
@@ -117,7 +111,6 @@ def invoice_create(student_id):
                 
                 new_desc_items.append(f"Hostel/Accommodation Fees ({hostel_from_date.strftime('%d/%m/%Y')} - {hostel_to_date.strftime('%d/%m/%Y')})")
 
-            # --- 3. FETCH EXISTING UNPAID INVOICE AND MARK AS SUPERSEDED ---
             existing_invoice = None
             if invoice_type == 'other':
                 search_term = new_desc_items[0] if new_desc_items else ""
@@ -125,24 +118,22 @@ def invoice_create(student_id):
                     student_id=student.id, 
                     invoice_type='other',
                     status='unpaid',
-                    is_superseded=False  # Only get non-superseded invoices
+                    is_superseded=False
                 ).filter(Invoice.description.contains(search_term)).first()
             else:
                 existing_invoice = Invoice.query.filter_by(
                     student_id=student.id, 
                     invoice_type=target_type,
                     status='unpaid',
-                    is_superseded=False  # Only get non-superseded invoices
+                    is_superseded=False
                 ).first()
 
-            # --- 4. SAVE LOGIC WITH RECORDED BY AND SUPERSEDING ---
             if amount_to_add <= 0 and not existing_invoice:
                 flash('No valid fees to add.', 'danger')
                 return redirect(url_for('payment.invoice_create', student_id=student_id))
 
             final_desc = description_input if description_input else " + ".join(new_desc_items)
             
-            # Parse due date properly
             due_date = None
             if due_date_str:
                 try:
@@ -151,10 +142,8 @@ def invoice_create(student_id):
                     flash('Invalid due date format.', 'warning')
 
             if existing_invoice:
-                # MARK OLD INVOICE AS SUPERSEDED
                 existing_invoice.is_superseded = True
                 
-                # CREATE NEW INVOICE WITH UPDATED AMOUNT
                 new_total = existing_invoice.total_amount + amount_to_add
                 new_balance = existing_invoice.balance + amount_to_add
                 
@@ -185,7 +174,6 @@ def invoice_create(student_id):
                 return redirect(url_for('payment.invoice_read', invoice_id=new_invoice.id))
                 
             else:
-                # CREATE BRAND NEW INVOICE
                 new_invoice = Invoice(
                     student_id=student.id,
                     invoice_type=target_type,
@@ -218,21 +206,48 @@ def invoice_create(student_id):
             print(traceback.format_exc())
             return redirect(url_for('payment.invoice_create', student_id=student_id))
     
-    # GET Logic - FETCH FROM SETTINGS
+    # ----------------------------------------------------------------
+    # GET Logic
+    # ----------------------------------------------------------------
     summary = get_student_financial_summary(student)
     
-    # NEW: Fetch Years of Study and Semesters from settings
+    # --- NEW: Calculate totals directly from invoices ---
+    def get_invoice_totals(invoice_type):
+        invoices = Invoice.query.filter_by(
+            student_id=student.id,
+            invoice_type=invoice_type,
+            is_superseded=False
+        ).all()
+        total = sum((inv.total_amount for inv in invoices), Decimal('0.00'))
+        paid  = sum((inv.paid_amount  for inv in invoices), Decimal('0.00'))
+        remaining = max(total - paid, Decimal('0.00'))
+        return {'total': total, 'paid': paid, 'remaining': remaining}
+
+    academic_totals = get_invoice_totals('academic')
+    hostel_totals   = get_invoice_totals('hostel')
+    other_totals    = get_invoice_totals('other')
+
+    overall_total     = academic_totals['total']     + hostel_totals['total']     + other_totals['total']
+    overall_paid      = academic_totals['paid']      + hostel_totals['paid']      + other_totals['paid']
+    overall_remaining = max(overall_total - overall_paid, Decimal('0.00'))
+    overall_totals    = {'total': overall_total, 'paid': overall_paid, 'remaining': overall_remaining}
+    # --- END NEW ---
+
     years_of_study = YearOfStudy.query.order_by(YearOfStudy.year_number).all()
-    semesters = Semester.query.order_by(Semester.semester_number).all()
+    semesters      = Semester.query.order_by(Semester.semester_number).all()
     
     return render_template('payments/invoice_create_form.html', 
                          student=student, 
                          summary=summary,
+                         academic_totals=academic_totals,
+                         hostel_totals=hostel_totals,
+                         other_totals=other_totals,
+                         overall_totals=overall_totals,
                          other_fees=available_fee_items,
                          datetime=datetime,
                          current_user=current_user,
-                         years_of_study=years_of_study,  # NEW
-                         semesters=semesters)  # NEW
+                         years_of_study=years_of_study,
+                         semesters=semesters)
 
 # ==================== INVOICE LIST WITH OTHER FEES ====================
 @payment_bp.route('/invoices')
@@ -567,19 +582,25 @@ def invoice_read(invoice_id):
     """View single invoice details"""
     invoice = Invoice.query.get_or_404(invoice_id)
     
-    # Get all payments for this invoice
-    payments = Payment.query.filter_by(invoice_id=invoice_id).order_by(
+    payments = Payment.query.filter_by(
+        invoice_id=invoice_id
+    ).order_by(
         Payment.payment_date.desc()
     ).all()
-    
-    # Check if invoice can be edited/deleted
-    can_modify = (invoice.paid_amount == 0)
-    
-    return render_template('payments/invoice_detail.html',
-                         invoice=invoice,
-                         payments=payments,
-                         can_modify=can_modify)
 
+    # Permission logic
+    can_modify = (
+        (current_user.role == 'super_admin'
+         or invoice.created_by_id == current_user.user_id)
+        and invoice.paid_amount == 0
+    )
+
+    return render_template(
+        'payments/invoice_detail.html',
+        invoice=invoice,
+        payments=payments,
+        can_modify=can_modify
+    )
 
 # ---------- UPDATE ----------
 @payment_bp.route('/invoices/<int:invoice_id>/edit', methods=['GET', 'POST'])
@@ -1144,44 +1165,52 @@ def payment_update(payment_id):
 
 
 # ---------- DELETE ----------
+from decimal import Decimal
+
 @payment_bp.route('/payments/<int:payment_id>/delete', methods=['POST'])
 @login_required
 @admin_required
 def payment_delete(payment_id):
-    """Delete payment and reverse invoice updates"""
     payment = Payment.query.get_or_404(payment_id)
-    
+
     try:
         payment_number = payment.payment_number
-        amount = payment.amount
-        
+        amount = Decimal(payment.amount)
+
         # Reverse invoice updates
         if payment.invoice:
             invoice = payment.invoice
-            invoice.paid_amount -= amount
-            invoice.balance += amount
-            
+
+            invoice.paid_amount = Decimal(invoice.paid_amount) - amount
+            invoice.balance = Decimal(invoice.balance) + amount
+
             # Update invoice status
-            if invoice.balance >= invoice.total_amount:
+            if invoice.balance >= Decimal(invoice.total_amount):
                 invoice.status = 'unpaid'
             elif invoice.paid_amount > 0:
                 invoice.status = 'partial'
-        
+            else:
+                invoice.status = 'unpaid'
+
         # Reverse student balance
         if payment.student and payment.student.balance is not None:
-            payment.student.balance += amount
-        
+            payment.student.balance = Decimal(payment.student.balance) + amount
+
         db.session.delete(payment)
         db.session.commit()
-        
-        flash(f'Payment {payment_number} deleted successfully! Amount TZS {amount:,.2f} reversed.', 'success')
+
+        flash(
+            f'Payment {payment_number} deleted successfully! '
+            f'Amount TZS {float(amount):,.2f} reversed.',
+            'success'
+        )
         return redirect(url_for('payment.payment_list'))
-        
+
     except Exception as e:
         db.session.rollback()
         flash(f'Error deleting payment: {str(e)}', 'danger')
         return redirect(url_for('payment.payment_read', payment_id=payment_id))
-                
+    
 # ==================== CORE CALCULATION FUNCTIONS ====================
 def calculate_hostel_fee(student):
     """

@@ -23,6 +23,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ url_for('super_admin.students') }}" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-4">
                     <input type="text" name="search" class="form-control"
                         placeholder="Search by name, reg number, email..." value="{{ search or '' }}">
@@ -107,7 +108,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% set student_list = students.items if students.items is defined else students %}
+                        {% set student_list = students.items %}
                         {% for row in student_list %}
                         {% set student = row[0] %}
                         {% set is_enrolled = row[1] %}
@@ -159,17 +160,18 @@
                                 {% endif %}
                             </td>
                             <td>
-                                {% if student.status in ['active', 'enrolled'] %}
+                                {% if student.status in ['active', 'enrolled', None] or not student.status %}
                                     <span class="badge bg-success">Active</span>
-
                                 {% elif student.status == 'on_break' %}
                                     <span class="badge bg-warning text-dark">On Break</span>
-
                                 {% elif student.status == 'withdrawn' %}
                                     <span class="badge bg-danger">Withdrawn</span>
-
+                                {% elif student.status == 'completed' %}
+                                    <span class="badge bg-info">Completed</span>
+                                {% elif student.status == 'inactive' %}
+                                    <span class="badge bg-secondary">Inactive</span>
                                 {% else %}
-                                    <span class="badge bg-secondary">Unknown</span>
+                                    <span class="badge bg-success">Active</span>  {# default to Active instead of Unknown #}
                                 {% endif %}
                             </td>
                             <!-- Actions -->
@@ -209,6 +211,7 @@
                                                 <form method="POST"
                                                     action="{{ url_for('super_admin.toggle_student_status', student_id=student.student_id) }}"
                                                     class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                     <button type="submit"
                                                         class="dropdown-item {% if student.user.is_active %}text-danger{% else %}text-success{% endif %}">
                                                         <i class="fas fa-power-off"></i>
@@ -280,6 +283,7 @@
                                         <div class="modal-content">
                                             <form method="POST"
                                                 action="{{ url_for('super_admin.reactivate_student_route', student_id=student.student_id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <div class="modal-header bg-success text-white">
                                                     <h5 class="modal-title">
                                                         <i class="fas fa-user-check"></i> Reactivate Student

@@ -19,6 +19,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('super_admin.assign_room') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Student Selection -->
                         <div class="mb-4">
                             <label for="student_id" class="form-label">

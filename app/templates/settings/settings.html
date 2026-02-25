@@ -43,6 +43,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_relationship') }}" method="POST" class="mb-3">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="text" name="name" class="form-control"
                                 placeholder="e.g., Parent, Guardian, Sibling..." required>
@@ -135,6 +136,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_payment_account') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-2">
                             <div class="col-12">
                                 <input type="text" name="account_name" class="form-control form-control-sm"
@@ -247,6 +249,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_accommodation') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="text" name="name" class="form-control"
                                 placeholder="e.g., Single Room, Shared Room..." required>
@@ -339,6 +342,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_student_status') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="text" name="name" class="form-control"
                                 placeholder="e.g., Active, Graduated, Suspended..." required>
@@ -432,6 +436,7 @@
 
                     <!-- Add Amount Form -->
                     <form action="{{ url_for('super_admin.add_amount') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="number" step="0.01" class="form-control" name="amount"
                                 placeholder="Enter amount in TZS" required>
@@ -548,6 +553,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_education_level') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="text" name="name" class="form-control"
                                 placeholder="e.g., Certificate, Diploma, Degree..." required>
@@ -633,6 +639,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_year_of_study') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-2">
                             <div class="col-8">
                                 <input type="text" name="name" class="form-control form-control-sm"
@@ -727,6 +734,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_payment_method') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="input-group">
                             <input type="text" name="name" class="form-control"
                                 placeholder="e.g., Cash, Mobile Money..." required>
@@ -821,6 +829,7 @@
 
                     <!-- Add Form -->
                     <form action="{{ url_for('super_admin.add_semester') }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-2">
                             <div class="col-8">
                                 <input type="text" name="name" class="form-control form-control-sm"
@@ -917,6 +926,7 @@
 
                 <!-- Add Department Form -->
                 <form action="{{ url_for('super_admin.add_department') }}" method="POST" class="mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2">
                         <div class="col-6">
                             <input type="text" name="name" class="form-control form-control-sm"
@@ -961,7 +971,7 @@
                 <!-- Manage Link -->
                 {% if departments|length > 3 %}
                 <div class="text-center">
-                    <a href="{{ url_for('super_admin.departments') }}"
+                    <a href="{{ url_for('super_admin.list_departments') }}"
                         class="btn btn-outline-primary btn-sm">
                         <i class="fas fa-eye me-1"></i> View All Departments
                     </a>

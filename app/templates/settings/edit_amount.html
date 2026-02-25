@@ -5,6 +5,7 @@
 <h3>Edit Amount</h3>
 
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label>Amount (TZS)</label>
         <input type="number" step="0.01" name="amount"

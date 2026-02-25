@@ -28,6 +28,7 @@
                     {% endwith %}
 
                     <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="hostel_name" class="form-label">
                                 Hostel Name <span class="text-danger">*</span>

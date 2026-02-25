@@ -47,6 +47,7 @@
 <div class="modal fade" id="addModal">
     <div class="modal-dialog">
         <form method="POST" action="{{ url_for('super_admin.add_relationship') }}" class="modal-content">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="modal-header">
                 <h5>Add Relationship Type</h5>
             </div>

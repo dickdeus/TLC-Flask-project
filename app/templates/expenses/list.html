@@ -27,6 +27,7 @@
             <div class="card mb-4">
                 <div class="card-body">
                     <form method="get" class="row g-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="col-md-3">
                             <label class="form-label">Category</label>
                             <select name="category_id" class="form-select">
@@ -151,7 +152,7 @@
                                         {% if expense.status == 'approved' and expense.approved_by %}
                                             {{ expense.approved_by.username }}
                                         {% elif expense.status == 'rejected' and expense.rejected_by %}
-                                            <span class="text-danger">Rejected by {{ expense.rejected_by.username }}</span>
+                                            <span class="text-danger">{{ expense.rejected_by.username }}</span>
                                         {% elif expense.status == 'pending' %}
                                             <span class="text-warning">Pending</span>
                                         {% else %}
@@ -179,36 +180,6 @@
                                                title="View Details">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            
-                                            <!-- EDIT BUTTON - Only for pending expenses -->
-                                            {% if expense.status == 'pending' %}
-                                            <a href="{{ url_for('expenses.edit_expense', id=expense.id) }}" 
-                                               class="btn btn-sm btn-outline-primary" 
-                                               title="Edit">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            {% endif %}
-                                            
-                                            <!-- APPROVE/REJECT BUTTONS - Only super admin, only for pending -->
-                                            {% if current_user.role == 'super_admin' and expense.status == 'pending' %}
-                                            <form action="{{ url_for('expenses.approve_expense', id=expense.id) }}" 
-                                                  method="post" class="d-inline">
-                                                <button type="submit" 
-                                                        class="btn btn-sm btn-success" 
-                                                        title="Approve"
-                                                        onclick="return confirm('Approve this expense?')">
-                                                    <i class="bi bi-check-circle"></i>
-                                                </button>
-                                            </form>
-                                            <a href="{{ url_for('expenses.reject_expense', id=expense.id) }}" 
-                                               class="btn btn-sm btn-danger" 
-                                               title="Reject">
-                                                <i class="bi bi-x-circle"></i>
-                                            </a>
-                                            {% endif %}
-                                            
-                                            <!-- DELETE BUTTON - REMOVED FROM LIST VIEW -->
-                                            <!-- Delete is now only available in the view page -->
                                         </div>
                                     </td>
                                 </tr>

@@ -25,6 +25,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
                     <form method="POST" action="{{ url_for('lecturer.add_result') }}" id="resultForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-3">
                             <!-- Subject Selection -->
                             <div class="col-md-6">
@@ -53,11 +54,18 @@
                                 <div class="form-text">Enter score between 0 and 100</div>
                             </div>
 
-                            <!-- Exam Date -->
+                            <!-- E xam Date -->
                             <div class="col-md-6">
                                 <label for="exam_date" class="form-label">Exam Date <span class="text-danger">*</span></label>
                                 <input type="date" name="exam_date" id="exam_date" class="form-control" 
                                        value="{{ today }}" required>
+                            </div>
+
+                             <div class="mb-3">
+                                <label class="form-label">Progress Remarks (Optional)</label>
+                                <textarea class="form-control" name="comments" rows="3" 
+                                        placeholder="Add comments about student's progress..."></textarea>
+                                <small class="text-muted">Note: Remarks feature will be fully implemented in the next update</small>
                             </div>
 
                             <!-- Grade Preview -->

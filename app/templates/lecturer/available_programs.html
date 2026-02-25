@@ -73,12 +73,29 @@
                     </div>
                     {% endif %}
 
-                    <form method="POST" action="{{ url_for('lecturer.add_program', program_id=item.program.id) }}" 
-                          onsubmit="return confirmAdd('{{ item.program.program_name }}', {{ item.subject_count }}, {{ item.student_count }})">
+                    <!-- Program Status Badge -->
+                    <div class="mb-3">
+                        <span class="badge bg-{{ item.status_class }}">
+                            {{ item.status_text }}
+                        </span>
+                    </div>
+
+                    {% if item.can_add %}
+                    <form method="POST" action="{{ url_for('lecturer.add_program', program_id=item.program.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-primary w-100">
                             <i class="fas fa-plus"></i> Add This Program
                         </button>
                     </form>
+                    {% else %}
+                    <button class="btn btn-secondary w-100" disabled>
+                        {% if item.status == 'already_assigned' %}
+                            <i class="fas fa-check"></i> Already Assigned
+                        {% else %}
+                            <i class="fas fa-lock"></i> {{ item.status_text }}
+                        {% endif %}
+                    </button>
+                    {% endif %}
                 </div>
             </div>
         </div>

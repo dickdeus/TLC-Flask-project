@@ -15,7 +15,7 @@
 
                 <div class="card-body">
                     <form method="post" enctype="multipart/form-data">
-
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- HIDDEN DATE FIELD -->
                         <input type="hidden" name="expense_date" value="{{ today }}">
 

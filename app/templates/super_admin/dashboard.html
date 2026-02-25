@@ -263,11 +263,15 @@
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
+
+                        {% if current_user.role == 'super_admin' %}
+
                         <a href="{{ url_for('super_admin.add_student') }}" class="btn btn-outline-primary">
                             <i class="bi bi-person-plus me-2"></i>Add Student
                         </a>
                         <a href="{{ url_for('super_admin.add_lecturer') }}" class="btn btn-outline-success">
                             <i class="bi bi-person-badge me-2"></i>Add Lecturer
+                        </a>
                         <a href="{{ url_for('super_admin.create_user') }}" class="btn btn-outline-info">
                             <i class="bi bi-shield-plus me-2"></i>Create User
                         </a>
@@ -281,10 +285,22 @@
                         <a href="{{ url_for('payment.payment_new') }}" class="btn btn-outline-secondary">
                             <i class="bi bi-cash-coin me-2"></i>Record Payment
                         </a>
+
+                        {% elif current_user.role == 'admin' %}
+
+                        <a href="{{ url_for('super_admin.add_student') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-person-plus me-2"></i>Add Student
+                        </a>
+                        <a href="{{ url_for('payment.payment_new') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-cash-coin me-2"></i>Record Payment
+                        </a>
+
+                        {% endif %}
+
                     </div>
                 </div>
             </div>
-
+            
             <!-- Alerts & Notifications -->
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-0 py-3">

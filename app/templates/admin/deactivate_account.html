@@ -48,6 +48,7 @@
                     
                     <!-- Deactivation Form -->
                     <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="adjustment_type" class="form-label">Balance Adjustment *</label>
                             <select class="form-select" id="adjustment_type" name="adjustment_type" required>

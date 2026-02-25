@@ -1,5 +1,6 @@
 from flask import Flask
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 from .extensions import db, login_manager
 from .models import User, Program
 from .routes.auth import auth_bp
@@ -22,12 +23,16 @@ from datetime import datetime
 
 def create_app():
     app = Flask(__name__)
+    
     @app.context_processor
 
     def inject_datetime():
         return dict(datetime=datetime)
 
     app.config.from_object('config.Config')
+
+    # Initialize CSRF protection after config is loaded
+    csrf = CSRFProtect(app)
 
     db.init_app(app)
     login_manager.init_app(app)

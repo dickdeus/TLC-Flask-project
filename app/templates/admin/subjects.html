@@ -23,6 +23,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ url_for('subject.subjects') }}" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-5">
                     <input type="text" name="search" class="form-control" 
                            placeholder="Search by subject name or code..." 

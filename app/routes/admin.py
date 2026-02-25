@@ -29,35 +29,42 @@ def students():
     search = request.args.get('search', '')
     program_id = request.args.get('program', type=int)
     year = request.args.get('year', type=int)
-    
-    query = Student.query.join(User).outerjoin(Program)
-    
+
+    # This ensures rows are returned as (Student, is_enrolled) tuples
+    enrollment_exists = db.session.query(Enrollment.enrollment_id).filter(
+        Enrollment.student_id == Student.id
+    ).exists()
+
+    query = db.session.query(Student, enrollment_exists.label('is_enrolled'))\
+        .join(User, Student.user_id == User.user_id)\
+        .outerjoin(Program, Student.program_id == Program.id)
+
     if search:
         query = query.filter(
             (Student.full_name.like(f'%{search}%')) |
             (Student.reg_number.like(f'%{search}%')) |
             (User.email.like(f'%{search}%'))
         )
-    
+
     if program_id:
         query = query.filter(Student.program_id == program_id)
-    
+
     if year:
         query = query.filter(Student.year_of_study == year)
-    
+
     students = query.paginate(page=page, per_page=20, error_out=False)
-
     students_not_paginated = query.all()
-
     programs = Program.query.all()
-    
-    return render_template('admin/students.html', 
-                         students=students, 
-                         search=search,
-                         programs=programs,
-                         selected_program=program_id,
-                         selected_year=year,
-                         students_not_paginated=students_not_paginated)
+
+    return render_template(
+        'admin/students.html',
+        students=students,
+        search=search,
+        programs=programs,
+        selected_program=program_id,
+        selected_year=year,
+        students_not_paginated=students_not_paginated
+    )
 
 @admin_bp.route('/students/<int:student_id>')
 @login_required

@@ -156,10 +156,11 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th style="width: 5%;">#</th>
-                                        <th style="width: 35%;">Subject</th>
+                                        <th style="width: 25%;">Subject</th>
                                         <th style="width: 15%;">Code</th>
                                         <th style="width: 10%;">Score</th>
                                         <th style="width: 10%;">Grade</th>
+                                        <th style="width: 15%;">Comments</th>
                                         <th style="width: 15%;">Exam Date</th>
                                         <th style="width: 10%;">Status</th>
                                     </tr>
@@ -197,6 +198,9 @@
                                                 {% else %}bg-danger{% endif %}">
                                                 {{ result.grade }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            {{ result.comments if result.comments else '—' }}
                                         </td>
                                         <td>
                                             {% if result.exam_date %}

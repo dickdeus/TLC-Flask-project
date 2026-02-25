@@ -17,6 +17,7 @@
             </div>
 
             <form method="POST" action="{{ url_for('super_admin.add_student') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <!-- Account Information -->
                 <div class="card shadow-sm mb-4">
                     <div class="card-header bg-primary text-white">
