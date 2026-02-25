@@ -34,6 +34,7 @@
         <div class="card-body p-4">
             {% if invoices %}
             <form method="POST" action="{{ url_for('payment.payment_create', student_id=student.student_id) }}" id="paymentForm" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="invoice_id" class="form-label fw-bold">1. Select Invoice <span class="text-danger">*</span></label>

@@ -27,6 +27,7 @@
                                 <strong>{{ subject.subject_code }}</strong> - {{ subject.subject_name }}
                             </div>
                             <form method="POST" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="action" value="remove">
                                 <input type="hidden" name="subject_id" value="{{ subject.subject_id }}">
                                 <button type="submit" class="btn btn-sm btn-danger" 

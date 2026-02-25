@@ -46,6 +46,7 @@
 <div class="modal fade" id="addModal">
     <div class="modal-dialog">
         <form method="POST" action="{{ url_for('super_admin.add_student_status') }}" class="modal-content">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="modal-header">
                 <h5>Add Student Status</h5>
             </div>

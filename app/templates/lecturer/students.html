@@ -29,6 +29,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
                     <form method="GET" action="{{ url_for('lecturer.students') }}" class="row g-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="col-md-5">
                             <label class="form-label">Search</label>
                             <input type="text" name="search" class="form-control" 

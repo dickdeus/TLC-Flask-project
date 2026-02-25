@@ -131,7 +131,7 @@ class Lecturer(db.Model):
     full_name = db.Column(db.String(120))
     phone = db.Column(db.String(20))
     qualification = db.Column(db.String(200))
-    department = db.Column(db.String(100))
+    department_id = db.Column(db.Integer, db.ForeignKey('departments.department_id'))
     office = db.Column(db.String(100))
 
     # Primary program
@@ -139,6 +139,7 @@ class Lecturer(db.Model):
 
     user = db.relationship('User', backref='lecturer_profile')
     program = db.relationship('Program', backref='primary_lecturers')
+    department = db.relationship('Department', backref='lecturers')
 
     # ----------------------------
     # PROGRAM HELPERS
@@ -316,6 +317,7 @@ class Result(db.Model):
     score = db.Column(db.Numeric(5, 2))
     grade = db.Column(db.String(5))
     exam_date = db.Column(db.Date)
+    comments = db.Column(db.Text, nullable=True)
 
     student = db.relationship('Student', backref='results', lazy=True)
     subject = db.relationship('Subject', backref='results', lazy=True)

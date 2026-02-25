@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Result - {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-edit"></i> Edit Result</h2>
+            <p class="text-muted">Update marks for {{ student.full_name }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=subject.id) }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Students
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <!-- Student & Subject Info Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Result Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-user-graduate text-primary"></i> Student:</strong> {{ student.full_name }}</p>
+                            <p><strong><i class="fas fa-id-card text-primary"></i> Student ID:</strong> {{ student.student_id }}</p>
+                            <p><strong><i class="fas fa-graduation-cap text-primary"></i> Program:</strong> {{ student.program.program_name if student.program else 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-book text-info"></i> Subject:</strong> {{ subject.subject_name }}</p>
+                            <p><strong><i class="fas fa-code text-info"></i> Subject Code:</strong> {{ subject.subject_code }}</p>
+                            <p><strong><i class="fas fa-star text-warning"></i> Current Grade:</strong> 
+                                <span class="badge bg-primary">{{ result.grade }}</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Form Card -->
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-pen"></i> Update Marks</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('super_admin.teaching_edit_result', result_id=result.result_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <!-- Marks -->
+                        <div class="mb-4">
+                            <label for="marks" class="form-label fw-bold">
+                                <i class="fas fa-percentage text-success"></i> Marks <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" 
+                                   class="form-control form-control-lg" 
+                                   id="marks" 
+                                   name="marks" 
+                                   min="0" 
+                                   max="100" 
+                                   step="0.5"
+                                   value="{{ result.score }}"
+                                   required>
+                            <div class="form-text">Enter marks between 0 and 100.</div>
+                        </div>
+
+                        <!-- Grade Preview -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-star text-warning"></i> Grade Preview
+                            </label>
+                            <div id="grade-preview" class="alert alert-info">
+                                Current Grade: <strong>{{ result.grade }}</strong> 
+                                (Score: {{ result.score }})
+                            </div>
+                        </div>
+
+                        <!-- Exam Date -->
+                        <div class="mb-4">
+                            <label for="exam_date" class="form-label fw-bold">
+                                <i class="fas fa-calendar text-primary"></i> Exam Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" 
+                                   class="form-control" 
+                                   id="exam_date" 
+                                   name="exam_date"
+                                   value="{{ result.exam_date.strftime('%Y-%m-%d') if result.exam_date else '' }}"
+                                   required>
+                        </div>
+
+                        <!-- Comments (uncomment if your model has comments field) -->
+                        <!--
+                        <div class="mb-4">
+                            <label for="comments" class="form-label fw-bold">
+                                <i class="fas fa-comment text-secondary"></i> Comments
+                            </label>
+                            <textarea class="form-control" 
+                                      id="comments" 
+                                      name="comments" 
+                                      rows="3" 
+                                      placeholder="Optional comments about the student's performance...">{{ result.comments or '' }}</textarea>
+                        </div>
+                        -->
+
+                        <!-- Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="fas fa-save"></i> Update Result
+                            </button>
+                            <a href="{{ url_for('super_admin.my_teaching_subject_students', subject_id=subject.id) }}" 
+                               class="btn btn-secondary btn-lg">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Live Grade Preview Script -->
+<script>
+    const marksInput = document.getElementById('marks');
+    const gradePreview = document.getElementById('grade-preview');
+
+    function getGrade(marks) {
+        if (marks >= 80) return { grade: 'A', label: 'Excellent', color: 'success' };
+        if (marks >= 70) return { grade: 'B', label: 'Good', color: 'primary' };
+        if (marks >= 60) return { grade: 'C', label: 'Average', color: 'info' };
+        if (marks >= 50) return { grade: 'D', label: 'Pass', color: 'warning' };
+        return { grade: 'F', label: 'Fail', color: 'danger' };
+    }
+
+    marksInput.addEventListener('input', function () {
+        const marks = parseFloat(this.value);
+        if (!isNaN(marks) && marks >= 0 && marks <= 100) {
+            const { grade, label, color } = getGrade(marks);
+            gradePreview.className = `alert alert-${color}`;
+            gradePreview.innerHTML = `Grade: <strong>${grade}</strong> — ${label} (Score: ${marks})`;
+        } else {
+            gradePreview.className = 'alert alert-secondary';
+            gradePreview.innerHTML = 'Enter valid marks to preview grade.';
+        }
+    });
+</script>
+
+<style>
+@media print {
+    .btn, .card-header, nav {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}

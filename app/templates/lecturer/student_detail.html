@@ -213,6 +213,7 @@
                                         <th>Subject</th>
                                         <th>Score</th>
                                         <th>Grade</th>
+                                        <th>Comments</th>
                                         <th>Exam Date</th>
                                     </tr>
                                 </thead>
@@ -237,6 +238,7 @@
                                                 {{ result.grade }}
                                             </span>
                                         </td>
+                                        <td>{{ result.comments if result.comments else '—' }}</td>
                                         <td>{{ result.exam_date.strftime('%d %b %Y') if result.exam_date else 'N/A' }}</td>
                                     </tr>
                                     {% endfor %}

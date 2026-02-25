@@ -15,6 +15,7 @@
                 </div>
                 <div class="card-body">
                     <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="full_name" class="form-label">Full Name *</label>
                             <input type="text" class="form-control" id="full_name" name="full_name" 
@@ -34,18 +35,15 @@
                                    placeholder="e.g., PhD in Computer Science">
                         </div>
 
-                        <div class="mb-3">
-                            <label for="department" class="form-label">Department</label>
-                            <select class="form-select" id="department" name="department">
-                                <option value="">Select Department (Optional)</option>
-                                {% for dept in departments %}
-                                <option value="{{ dept.name }}" 
-                                        {% if lecturer and lecturer.department == dept.name %}selected{% endif %}>
-                                    {{ dept.name }}
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
+                        <select name="department" class="form-select">
+                            <option value="">Select Department</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}" 
+                                {% if lecturer is defined and lecturer.department == dept.id %}selected{% endif %}>
+                                {{ dept.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
 
                         <div class="mb-3">
                             <label for="office" class="form-label">Office</label>

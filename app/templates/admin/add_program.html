@@ -20,6 +20,7 @@
                 </div>
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('program.add_program') }}" id="programForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Program Name -->
                         <div class="mb-3">
                             <label for="program_name" class="form-label">

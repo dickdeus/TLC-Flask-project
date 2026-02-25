@@ -21,6 +21,7 @@
                 </div>
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('program.edit_program', id=program.id) }}" id="editProgramForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Program Name -->
                         <div class="mb-3">
                             <label for="program_name" class="form-label">

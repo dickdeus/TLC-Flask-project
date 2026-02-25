@@ -23,6 +23,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ url_for('super_admin.program_enrollments') }}" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-5">
                     <label for="program" class="form-label">Program</label>
                     <select name="program" id="program" class="form-select">

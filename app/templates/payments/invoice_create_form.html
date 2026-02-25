@@ -18,24 +18,60 @@
         <div class="col-md-4">
             <div class="card border-primary shadow-sm">
                 <div class="card-body">
-                    <h6 class="text-primary font-weight-bold">Academic Balance</h6>
-                    <h4 class="text-dark">TZS {{ "{:,.2f}".format(summary.academic.balance) }}</h4>
+                    <h6 class="text-primary font-weight-bold">Academic Fees</h6>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <small>TZS {{ "{:,.2f}".format(academic_totals.total) }}</small>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Paid:</small>
+                        <small class="text-success">TZS {{ "{:,.2f}".format(academic_totals.paid) }}</small>
+                    </div>
+                    <hr class="my-1">
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Remaining:</small>
+                        <strong class="text-danger">TZS {{ "{:,.2f}".format(academic_totals.remaining) }}</strong>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-info shadow-sm">
                 <div class="card-body">
-                    <h6 class="text-info font-weight-bold">Hostel Balance</h6>
-                    <h4 class="text-dark">TZS {{ "{:,.2f}".format(summary.hostel.balance) }}</h4>
+                    <h6 class="text-info font-weight-bold">Hostel Fees</h6>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <small>TZS {{ "{:,.2f}".format(hostel_totals.total) }}</small>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Paid:</small>
+                        <small class="text-success">TZS {{ "{:,.2f}".format(hostel_totals.paid) }}</small>
+                    </div>
+                    <hr class="my-1">
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Remaining:</small>
+                        <strong class="text-danger">TZS {{ "{:,.2f}".format(hostel_totals.remaining) }}</strong>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-success shadow-sm">
                 <div class="card-body">
-                    <h6 class="text-success font-weight-bold">Total Balance</h6>
-                    <h4 class="text-danger">TZS {{ "{:,.2f}".format(summary.overall.balance) }}</h4>
+                    <h6 class="text-success font-weight-bold">Overall Summary</h6>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Invoiced:</small>
+                        <small>TZS {{ "{:,.2f}".format(overall_totals.total) }}</small>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Total Paid:</small>
+                        <small class="text-success">TZS {{ "{:,.2f}".format(overall_totals.paid) }}</small>
+                    </div>
+                    <hr class="my-1">
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">Remaining:</small>
+                        <strong class="text-danger">TZS {{ "{:,.2f}".format(overall_totals.remaining) }}</strong>
+                    </div>
                 </div>
             </div>
         </div>
@@ -44,6 +80,7 @@
     <div class="card shadow-sm">
         <div class="card-body">
             <form method="POST" id="invoiceForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Invoice Type <span class="text-danger">*</span></label>

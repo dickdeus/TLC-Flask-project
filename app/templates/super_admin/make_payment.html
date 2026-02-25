@@ -41,6 +41,7 @@
         <div class="card-body">
             {% if invoices %}
             <form method="POST" action="{{ url_for('super_admin.make_payment', student_id=student.student_id) }}" id="paymentForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row">
                     <!-- Invoice Selection -->
                     <div class="col-md-6 mb-3">

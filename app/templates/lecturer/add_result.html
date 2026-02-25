@@ -19,6 +19,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('lecturer.add_result') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="subject_id" class="form-label">Subject *</label>
                             <select name="subject_id" id="subject_id" class="form-select" required>
@@ -42,6 +43,13 @@
                             <label for="score" class="form-label">Score *</label>
                             <input type="number" class="form-control" id="score" name="score" 
                                    min="0" max="100" step="0.01" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Progress Remarks (Optional)</label>
+                            <textarea class="form-control" name="comments" rows="3" 
+                                      placeholder="Add comments about student's progress..."></textarea>
+                            <small class="text-muted">Note: Remarks feature will be fully implemented in the next update</small>
                         </div>
 
                         <div class="mb-3">

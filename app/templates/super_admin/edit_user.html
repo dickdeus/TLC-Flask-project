@@ -20,6 +20,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('super_admin.edit_user', user_id=user.user_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="role" class="form-label">User Role *</label>
                             <select name="role" id="role" class="form-select" required>

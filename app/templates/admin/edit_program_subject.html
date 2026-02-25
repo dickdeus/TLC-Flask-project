@@ -46,6 +46,7 @@
                     </div>
 
                     <form method="POST" action="{{ url_for('program.edit_program_subject', id=program.id, ps_id=program_subject.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <!-- Year Selection -->
                         <div class="row">
                             <div class="col-md-6 mb-3">

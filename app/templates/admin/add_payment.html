@@ -19,6 +19,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="POST" action="{{ url_for('admin.add_payment') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
                             <label for="student_id" class="form-label">Student *</label>
                             <select name="student_id" id="student_id" class="form-select" required>

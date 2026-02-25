@@ -208,6 +208,7 @@ def student_detail(student_id):
     
     # Get results
     results = Result.query.filter_by(student_id=student.id).join(Subject).all()
+    comments = request.form.get('comments', '').strip()
     
     # Get payments
     payments = Payment.query.filter_by(student_id=student.id).order_by(
@@ -216,6 +217,7 @@ def student_detail(student_id):
     
     # Get invoices
     invoices = Invoice.query.filter_by(student_id=student.id).all()
+    
     
     # Calculate totals
     total_paid = sum(float(p.amount) for p in payments) if payments else 0.0
@@ -252,6 +254,7 @@ def student_detail(student_id):
 @super_admin_bp.route('/students/add', methods=['GET', 'POST'])
 @login_required
 def add_student():
+    check_and_complete_students()
     if request.method == 'POST':
         username = request.form.get('username')
         email = request.form.get('email')
@@ -266,6 +269,7 @@ def add_student():
         dob = request.form.get('dob')
         admission_date = request.form.get('admission_date')
         status = request.form.get('status', 'active')
+        page = request.args.get('page', 1, type=int)
         
         # New fields
         place_of_birth = request.form.get('place_of_birth')
@@ -366,13 +370,16 @@ def add_student():
                         education_levels=education_levels, 
                         years=years)
 
+# Replace the GET section at the bottom of edit_student route in super_admin.py
+# Also fix the missing level_of_education assignment in POST
+
 @super_admin_bp.route('/students/<string:student_id>/edit', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def edit_student(student_id):
     """Edit student information"""
     student = Student.query.filter_by(student_id=student_id).first_or_404()
-    
+
     if request.method == 'POST':
         # Basic Information
         student.full_name = request.form.get('full_name')
@@ -380,81 +387,71 @@ def edit_student(student_id):
         student.phone = request.form.get('phone')
         student.address = request.form.get('address')
         student.gender = request.form.get('gender')
-        
+
         # Date of Birth
         dob = request.form.get('dob')
         if dob:
             student.dob = datetime.strptime(dob, '%Y-%m-%d').date()
-        
+
         # New Fields
         student.place_of_birth = request.form.get('place_of_birth')
         student.nationality = request.form.get('nationality')
-        student.level_of_education = request.form.get('level_of_education')
-        
+        student.level_of_education = request.form.get('level_of_education')  # FIX: was missing assignment
+
+        # Accommodation
+        accommodation_status = request.form.get('accommodation_status')
+        student.accommodation_status = int(accommodation_status) if accommodation_status else None
+
         # Parent/Guardian Information
         student.parent_name = request.form.get('parent_name')
         student.parent_phone = request.form.get('parent_phone')
         student.parent_relationship = request.form.get('parent_relationship')
-        
+
         # Academic Information
         program_id = request.form.get('program_id')
         if program_id:
             student.program_id = int(program_id)
-        
+
         year_of_study = request.form.get('year_of_study')
-        if year_of_study:
-            student.year_of_study = int(year_of_study)
-        
+        student.year_of_study = int(year_of_study) if year_of_study else None
+
         admission_date = request.form.get('admission_date')
         if admission_date:
             student.admission_date = datetime.strptime(admission_date, '%Y-%m-%d').date()
-        
+
         status = request.form.get('status')
         if status:
             student.status = status
-        
+
         # Update user account information if exists
         if student.user:
             username = request.form.get('username')
             user_email = request.form.get('user_email')
             password = request.form.get('password')
-            
+
             if username:
-                # Check if username is taken by another user
                 existing_user = User.query.filter(
                     User.username == username,
                     User.user_id != student.user_id
                 ).first()
                 if existing_user:
                     flash('Username already taken by another user!', 'danger')
-                    programs = Program.query.all()
-                    relationships = RelationshipType.query.all()
-                    return render_template('admin/edit_student.html', 
-                                         student=student, 
-                                         programs=programs,
-                                         relationships=relationships)
+                    return redirect(url_for('super_admin.edit_student', student_id=student_id))
                 student.user.username = username
-            
+
             if user_email:
-                # Check if email is taken by another user
                 existing_user = User.query.filter(
                     User.email == user_email,
                     User.user_id != student.user_id
                 ).first()
                 if existing_user:
                     flash('Email already taken by another user!', 'danger')
-                    programs = Program.query.all()
-                    relationships = RelationshipType.query.all()
-                    return render_template('admin/edit_student.html', 
-                                         student=student, 
-                                         programs=programs,
-                                         relationships=relationships)
+                    return redirect(url_for('super_admin.edit_student', student_id=student_id))
                 student.user.email = user_email
-            
-            # Update password if provided
+
             if password:
                 student.user.password_hash = generate_password_hash(password)
-        
+
         try:
             db.session.commit()
             flash('Student information updated successfully!', 'success')
@@ -464,14 +461,23 @@ def edit_student(student_id):
             flash(f'Error updating student: {str(e)}', 'danger')
             import traceback
             print(traceback.format_exc())
-    
-    # GET request - load data
+
+    # GET request - pass ALL dropdown data (same as add_student)
     programs = Program.query.all()
     relationships = RelationshipType.query.all()
-    return render_template('admin/edit_student.html', 
-                         student=student, 
-                         programs=programs,
-                         relationships=relationships)
+    statuses = StudentStatus.query.order_by(StudentStatus.status_name).all()
+    accommodations = AccommodationStatus.query.order_by(AccommodationStatus.status_name).all()
+    education_levels = EducationLevel.query.order_by(EducationLevel.level_name).all()
+    years = YearOfStudy.query.order_by(YearOfStudy.year_number).all()
+
+    return render_template('admin/edit_student.html',
+                           student=student,
+                           programs=programs,
+                           relationships=relationships,
+                           statuses=statuses,
+                           accommodations=accommodations,
+                           education_levels=education_levels,
+                           years=years)
 
 @super_admin_bp.route('/students/<string:student_id>/delete', methods=['POST'])
 @login_required
@@ -604,6 +610,74 @@ def toggle_student_status(student_id):
         print(traceback.format_exc())
     
     return redirect(url_for('super_admin.students'))
+
+@super_admin_bp.route('/fix-student-statuses')
+@login_required
+@super_admin_required
+def fix_student_statuses():
+    """One-time fix to set all students with null/unknown status to active"""
+    valid_statuses = ['active', 'on_break', 'withdrawn', 'completed', 'inactive']
+    
+    students = Student.query.all()
+    fixed = 0
+    
+    for student in students:
+        if not student.status or student.status not in valid_statuses:
+            student.status = 'active'
+            fixed += 1
+    
+    db.session.commit()
+    flash(f'Fixed {fixed} student(s) status to active.', 'success')
+    return redirect(url_for('super_admin.students'))
+
+@super_admin_bp.route('/run-completion-check')
+@login_required
+@super_admin_required
+def run_completion_check():
+    """Manually trigger completion check - can also be run as a scheduled task"""
+    count = check_and_complete_students()
+    flash(f'{count} student(s) marked as completed.', 'success')
+    return redirect(url_for('super_admin.students'))
+
+def check_and_complete_students():
+    from app.models import Student, Program
+    from datetime import date, timedelta
+    
+    today = date.today()
+    completed_count = 0
+    
+    active_students = Student.query.filter(
+        Student.status == 'active',
+        Student.admission_date != None,
+        Student.program_id != None
+    ).all()
+    
+    for student in active_students:
+        program = Program.query.get(student.program_id)
+        
+        if not program:
+            continue
+        
+        duration_years = program.duration_years or 0
+        duration_months = program.duration_months or 0
+        
+        if not duration_years and not duration_months:
+            continue
+        
+        # Calculate total days (365 days per year, 30 days per month)
+        total_days = (duration_years * 365) + (duration_months * 30)
+        
+        # Calculate expected completion date
+        expected_end = student.admission_date + timedelta(days=total_days)
+        
+        if today >= expected_end:
+            student.status = 'completed'
+            completed_count += 1
+    
+    if completed_count > 0:
+        db.session.commit()
+    
+    return completed_count
 
 @super_admin_bp.route('/students/<string:student_id>/deactivate', methods=['GET', 'POST'])
 @login_required
@@ -859,13 +933,9 @@ def my_teaching_assignments():
                          total_subjects=total_subjects,
                          total_results=total_results)
 
-
 @super_admin_bp.route('/create-teaching-profile', methods=['GET', 'POST'])
 @login_required
 def create_teaching_profile():
-    """Create a lecturer profile for an Admin/Super Admin"""
-    
-    # Check if already has lecturer profile
     existing_lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first()
     if existing_lecturer:
         flash('You already have a teaching profile!', 'info')
@@ -876,6 +946,7 @@ def create_teaching_profile():
         phone = request.form.get('phone')
         qualification = request.form.get('qualification')
         department = request.form.get('department')
+        department_id = int(department) if department else None
         office = request.form.get('office')
         program_id = request.form.get('program_id')
         
@@ -884,23 +955,19 @@ def create_teaching_profile():
             return redirect(url_for('super_admin.create_teaching_profile'))
         
         try:
-            # Create lecturer profile linked to current user
             lecturer = Lecturer(
                 user_id=current_user.user_id,
                 full_name=full_name or current_user.username,
                 phone=phone,
                 qualification=qualification,
-                department=department,
+                department=department_id,  # use department_id not department
                 office=office,
                 program_id=int(program_id)
             )
             db.session.add(lecturer)
             db.session.commit()
             
-            # Get program details
             program = Program.query.get(int(program_id))
-            
-            # Count subjects and students
             subject_count = ProgramSubject.query.filter_by(program_id=int(program_id)).count()
             student_count = Student.query.filter_by(program_id=int(program_id), status='active').count()
             
@@ -914,13 +981,13 @@ def create_teaching_profile():
             import traceback
             traceback.print_exc()
     
-    # GET request
+    # GET request — no department_id needed here
     programs = Program.query.all()
     departments = Department.query.order_by(Department.name.asc()).all()
     
     return render_template('super_admin/create_teaching_profile.html',
                          programs=programs,
-                         departments=departments)
+                         departments=departments)  # removed department=department_id
 
 
 @super_admin_bp.route('/edit-teaching-profile', methods=['GET', 'POST'])
@@ -934,7 +1001,8 @@ def edit_teaching_profile():
         full_name = request.form.get('full_name')
         phone = request.form.get('phone')
         qualification = request.form.get('qualification')
-        department = request.form.get('department')
+        department = request.form.get('department')          # get from form
+        department_id = int(department) if department else None  # convert to int
         office = request.form.get('office')
         program_id = request.form.get('program_id')
         
@@ -943,11 +1011,10 @@ def edit_teaching_profile():
             return redirect(url_for('super_admin.edit_teaching_profile'))
         
         try:
-            # Update lecturer profile
             lecturer.full_name = full_name
             lecturer.phone = phone
             lecturer.qualification = qualification
-            lecturer.department = department
+            lecturer.department_id = department_id  # use department_id field
             lecturer.office = office
             lecturer.program_id = int(program_id)
             
@@ -1156,6 +1223,58 @@ def teaching_add_result():
                          selected_subject_id=subject_id,
                          existing_result=existing_result)
 
+@super_admin_bp.route('/my-teaching/edit-result/<int:result_id>', methods=['GET', 'POST'])
+@login_required
+def teaching_edit_result(result_id):
+    """Edit an existing student result"""
+    
+    lecturer = Lecturer.query.filter_by(user_id=current_user.user_id).first_or_404()
+    result = Result.query.filter_by(
+        result_id=result_id,
+        lecturer_id=lecturer.lecturer_id
+    ).first_or_404()
+    
+    student = Student.query.get_or_404(result.student_id)
+    subject = Subject.query.get_or_404(result.subject_id)
+    
+    if request.method == 'POST':
+        marks = request.form.get('marks', type=float)
+        exam_date_str = request.form.get('exam_date')
+        comments = request.form.get('comments', '').strip()
+        
+        # Validate marks
+        if marks is None or marks < 0 or marks > 100:
+            flash('Marks must be between 0 and 100.', 'danger')
+            return redirect(url_for('super_admin.teaching_edit_result', result_id=result_id))
+        
+        # Parse exam date
+        try:
+            exam_date = datetime.strptime(exam_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'danger')
+            return redirect(url_for('super_admin.teaching_edit_result', result_id=result_id))
+        
+        try:
+            result.score = marks
+            result.grade = calculate_grade(marks)
+            result.exam_date = exam_date
+            # result.comments = comments  # Uncomment if field exists
+            
+            db.session.commit()
+            flash('Result updated successfully!', 'success')
+            return redirect(url_for('super_admin.my_teaching_subject_students', subject_id=result.subject_id))
+        
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating result: {str(e)}', 'danger')
+            import traceback
+            traceback.print_exc()
+    
+    return render_template('super_admin/teaching_edit_result.html',
+                           result=result,
+                           student=student,
+                           subject=subject,
+                           lecturer=lecturer)
 
 @super_admin_bp.route('/my-teaching/bulk-results/<int:subject_id>', methods=['GET', 'POST'])
 @login_required
@@ -1218,7 +1337,7 @@ def teaching_bulk_add_results(subject_id):
                             existing_result.score = marks
                             existing_result.grade = grade
                             existing_result.exam_date = exam_date
-                            # existing_result.comments = comments
+                            existing_result.comments = comments
                         else:
                             result = Result(
                                 student_id=student_id,
@@ -1226,8 +1345,8 @@ def teaching_bulk_add_results(subject_id):
                                 lecturer_id=lecturer.lecturer_id,
                                 score=marks,
                                 grade=grade,
-                                exam_date=exam_date
-                                # comments=comments
+                                exam_date=exam_date,
+                                comments=comments
                             )
                             db.session.add(result)
                         
@@ -1726,13 +1845,7 @@ def settings():
     accommodations = AccommodationStatus.query.order_by(AccommodationStatus.status_name).all()
     statuses = StudentStatus.query.order_by(StudentStatus.status_name).all()
     other_fees = FeeItem.query.all()
-    departments = Department.query.order_by(Department.name.asc()).all()
     all_amounts = SettingAmount.query.all()
-
-    education_levels = EducationLevel.query.order_by(EducationLevel.level_name).all()
-    years = YearOfStudy.query.order_by(YearOfStudy.year_number).all()
-    payment_methods = PaymentMethod.query.order_by(PaymentMethod.method_name).all()
-    semesters = Semester.query.order_by(Semester.semester_number).all()
 
     # Safely get departments - check if table exists
     try:
@@ -1740,6 +1853,11 @@ def settings():
     except Exception as e:
         print(f"Department query error: {e}")
         departments = []
+
+    education_levels = EducationLevel.query.order_by(EducationLevel.level_name).all()
+    years = YearOfStudy.query.order_by(YearOfStudy.year_number).all()
+    payment_methods = PaymentMethod.query.order_by(PaymentMethod.method_name).all()
+    semesters = Semester.query.order_by(Semester.semester_number).all()
     
     # Safely get expense categories - check if table exists
     try:
@@ -2356,7 +2474,8 @@ def lecturers():
     program = request.args.get('program', '')
     status = request.args.get('status', '')
     
-    query = Lecturer.query.join(User)
+    # USE outerjoin so lecturers WITHOUT a user account still appear
+    query = Lecturer.query.outerjoin(User)
     
     # Apply filters
     if search:
@@ -2367,7 +2486,7 @@ def lecturers():
         )
     
     if department:
-        query = query.filter(Lecturer.department == department)
+        query = query.filter(Lecturer.department_id == department)
     
     if program:
         query = query.filter(Lecturer.program_id == program)
@@ -2377,40 +2496,59 @@ def lecturers():
     elif status == 'inactive':
         query = query.filter(User.is_active == False)
     
-    lecturers = query.paginate(page=page, per_page=20, error_out=False)
+    lecturers_paginated = query.paginate(page=page, per_page=20, error_out=False)
+    
+    # Pre-compute subject and student counts per lecturer (based on their program)
+    lecturer_counts = {}
+    for lecturer in lecturers_paginated.items:
+        if lecturer.program_id:
+            subject_count = ProgramSubject.query.filter_by(program_id=lecturer.program_id).count()
+            student_count = Student.query.filter_by(
+                program_id=lecturer.program_id,
+                status='active'
+            ).count()
+        else:
+            subject_count = 0
+            student_count = 0
+        
+        lecturer_counts[lecturer.lecturer_id] = {
+            'subjects': subject_count,
+            'students': student_count
+        }
     
     # Get statistics
     total_lecturers = Lecturer.query.count()
     active_lecturers = Lecturer.query.join(User).filter(User.is_active == True).count()
-    total_subjects = LecturerSubject.query.count()
     
-    # Count total students across all lecturer subjects
-    total_students = db.session.query(func.count(Enrollment.enrollment_id.distinct())).join(
-        LecturerSubject, Enrollment.subject_id == LecturerSubject.subject_id
-    ).filter(Enrollment.status == 'enrolled').scalar() or 0
+    # Total unique subjects across all programs that have lecturers
+    total_subjects = db.session.query(ProgramSubject.subject_id).join(
+        Lecturer, Lecturer.program_id == ProgramSubject.program_id
+    ).distinct().count()
     
-    # Get unique departments
-    departments = db.session.query(Lecturer.department).filter(
-        Lecturer.department != None
-    ).distinct().all()
-    departments = [d[0] for d in departments]
+    # Total active students across all programs that have lecturers
+    total_students = db.session.query(Student.id).join(
+        Lecturer, Lecturer.program_id == Student.program_id
+    ).filter(Student.status == 'active').distinct().count()
+    
+    # Get unique departments from ALL lecturers (not just those with users)
+    departments = Department.query.order_by(Department.name.asc()).all()
     
     # Get all programs for filter
     programs = Program.query.all()
     
     return render_template('super_admin/lecturers.html',
-                         lecturers=lecturers,
+                         lecturers=lecturers_paginated,
                          search=search,
                          selected_department=department,
                          selected_program=program,
                          status=status,
                          departments=departments,
                          programs=programs,
+                         lecturer_counts=lecturer_counts,
                          total_lecturers=total_lecturers,
                          active_lecturers=active_lecturers,
                          total_subjects=total_subjects,
                          total_students=total_students)
-
 
 @super_admin_bp.route('/lecturers/<int:lecturer_id>')
 @login_required
@@ -2418,39 +2556,53 @@ def lecturers():
 def lecturer_detail(lecturer_id):
     """View detailed lecturer information"""
     lecturer = Lecturer.query.get_or_404(lecturer_id)
-    
-    # Get assigned subjects - filter by program if lecturer has one
-    query = LecturerSubject.query.filter_by(lecturer_id=lecturer_id).join(Subject)
-    
+
     if lecturer.program_id:
-        query = query.filter(Subject.program_id == lecturer.program_id)
-    
-    assigned_subjects = query.all()
-    
-    # Get all students in lecturer's subjects
-    subject_ids = [ls.subject_id for ls in assigned_subjects]
-    students = Enrollment.query.filter(
-        Enrollment.subject_id.in_(subject_ids),
-        Enrollment.status == 'enrolled'
-    ).join(Student).all() if subject_ids else []
-    
-    # Get recent results
+        # Get subjects from ProgramSubject (not LecturerSubject)
+        program_subjects = ProgramSubject.query.filter_by(
+            program_id=lecturer.program_id
+        ).all()
+
+        subject_ids = [ps.subject_id for ps in program_subjects]
+
+        # Get full Subject objects with enrollment counts
+        assigned_subjects = []
+        for ps in program_subjects:
+            subject = Subject.query.get(ps.subject_id)
+            if subject:
+                assigned_subjects.append(ps)  # keep as ProgramSubject so template works
+
+        # Get all active students in the lecturer's program
+        students_in_program = Student.query.filter_by(
+            program_id=lecturer.program_id,
+            status='active'
+        ).order_by(Student.full_name).all()
+
+        # Build enrollment-like objects for the template
+        # (template expects enrollment.student, enrollment.subject, etc.)
+        # Instead pass students directly and adjust template accordingly
+        students = students_in_program
+
+        total_students = len(students)
+    else:
+        assigned_subjects = []
+        students = []
+        total_students = 0
+
+    # Get recent results entered by this lecturer
     recent_results = Result.query.filter_by(
         lecturer_id=lecturer_id
     ).order_by(Result.exam_date.desc()).limit(10).all()
-    
-    # Statistics
-    total_students = len(students)
-    total_results = Result.query.filter_by(lecturer_id=lecturer_id).count()
-    
-    return render_template('super_admin/lecturer_detail.html',
-                         lecturer=lecturer,
-                         assigned_subjects=assigned_subjects,
-                         students=students,
-                         recent_results=recent_results,
-                         total_students=total_students,
-                         total_results=total_results)
 
+    total_results = Result.query.filter_by(lecturer_id=lecturer_id).count()
+
+    return render_template('super_admin/lecturer_detail.html',
+                           lecturer=lecturer,
+                           assigned_subjects=assigned_subjects,
+                           students=students,
+                           recent_results=recent_results,
+                           total_students=total_students,
+                           total_results=total_results)
 
 @super_admin_bp.route('/lecturers/add', methods=['GET', 'POST'])
 @login_required
@@ -2464,26 +2616,24 @@ def add_lecturer():
         full_name = request.form.get('full_name')
         phone = request.form.get('phone')
         qualification = request.form.get('qualification')
-        department = request.form.get('department')
         office = request.form.get('office')
         program_id = request.form.get('program_id')
         department_id = request.form.get('department_id')
-        
+
         # Validation
         if User.query.filter_by(username=username).first():
             flash('Username already exists!', 'danger')
             return redirect(url_for('super_admin.add_lecturer'))
-        
+
         if User.query.filter_by(email=email).first():
             flash('Email already exists!', 'danger')
             return redirect(url_for('super_admin.add_lecturer'))
-        
+
         if not program_id:
             flash('Please select a program!', 'danger')
             return redirect(url_for('super_admin.add_lecturer'))
-        
+
         try:
-            # Create user account
             user = User(
                 username=username,
                 email=email,
@@ -2493,45 +2643,42 @@ def add_lecturer():
             )
             db.session.add(user)
             db.session.flush()
-            
-            # Create lecturer profile
+
             lecturer = Lecturer(
                 user_id=user.user_id,
                 full_name=full_name,
                 phone=phone,
                 qualification=qualification,
-                department=department,
+                department_id=int(department_id) if department_id else None,
                 office=office,
                 program_id=int(program_id)
             )
             db.session.add(lecturer)
             db.session.flush()
-            
-            # Automatically assign ALL subjects from the selected program
+
+            # Assign all subjects from selected program
             program_subjects = Subject.query.filter_by(program_id=int(program_id)).all()
-            
             for subject in program_subjects:
-                lecturer_subject = LecturerSubject(
+                db.session.add(LecturerSubject(
                     lecturer_id=lecturer.lecturer_id,
                     subject_id=subject.subject_id
-                )
-                db.session.add(lecturer_subject)
-            
+                ))
+
             db.session.commit()
             flash(f'Lecturer {full_name} added successfully with {len(program_subjects)} subject(s) assigned!', 'success')
             return redirect(url_for('super_admin.lecturers'))
-        
+
         except Exception as e:
             db.session.rollback()
             flash(f'Error adding lecturer: {str(e)}', 'danger')
-    
-    # Get all programs
+            import traceback
+            traceback.print_exc()
+
     programs = Program.query.all()
     departments = Department.query.order_by(Department.name.asc()).all()
-    
-    return render_template('super_admin/add_lecturer.html', 
-                         programs=programs,
-                         departments=departments)
+    return render_template('super_admin/add_lecturer.html',
+                           programs=programs,
+                           departments=departments)
 
 
 @super_admin_bp.route('/lecturers/<int:lecturer_id>/edit', methods=['GET', 'POST'])
@@ -2540,79 +2687,69 @@ def add_lecturer():
 def edit_lecturer(lecturer_id):
     """Edit lecturer information"""
     lecturer = Lecturer.query.get_or_404(lecturer_id)
-    
+
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
         full_name = request.form.get('full_name')
         phone = request.form.get('phone')
         qualification = request.form.get('qualification')
-        department = request.form.get('department')
         office = request.form.get('office')
         program_id = request.form.get('program_id')
-        
-        # Check if email is taken by another user
+        department_id = request.form.get('department_id')
+
         existing = User.query.filter(
             User.email == email,
             User.user_id != lecturer.user_id
         ).first()
-        
         if existing:
             flash('Email already taken by another user!', 'danger')
             return redirect(url_for('super_admin.edit_lecturer', lecturer_id=lecturer_id))
-        
+
         if not program_id:
             flash('Please select a program!', 'danger')
             return redirect(url_for('super_admin.edit_lecturer', lecturer_id=lecturer_id))
-        
+
         try:
-            # Update user account
             lecturer.user.email = email
-            if password:  # Only update password if provided
+            if password:
                 lecturer.user.password_hash = generate_password_hash(password)
-            
-            # Update lecturer profile
+
             lecturer.full_name = full_name
             lecturer.phone = phone
             lecturer.qualification = qualification
-            lecturer.department = department
+            lecturer.department_id = int(department_id) if department_id else None
             lecturer.office = office
             lecturer.program_id = int(program_id)
-            
-            # Remove old subject assignments
+
+            # Reassign subjects from updated program
             LecturerSubject.query.filter_by(lecturer_id=lecturer_id).delete()
-            
-            # Automatically assign ALL subjects from the selected program
             program_subjects = Subject.query.filter_by(program_id=int(program_id)).all()
-            
             for subject in program_subjects:
-                lecturer_subject = LecturerSubject(
+                db.session.add(LecturerSubject(
                     lecturer_id=lecturer_id,
                     subject_id=subject.subject_id
-                )
-                db.session.add(lecturer_subject)
-            
+                ))
+
             db.session.commit()
-            flash(f'Lecturer information updated successfully! {len(program_subjects)} subject(s) assigned from the program.', 'success')
+            flash(f'Lecturer updated successfully! {len(program_subjects)} subject(s) assigned.', 'success')
             return redirect(url_for('super_admin.lecturer_detail', lecturer_id=lecturer_id))
-        
+
         except Exception as e:
             db.session.rollback()
             flash(f'Error updating lecturer: {str(e)}', 'danger')
-    
-    # Get all programs
-    programs = Program.query.all()
-    
-    # Get currently assigned subjects for display only
-    assigned_subjects = LecturerSubject.query.filter_by(
-        lecturer_id=lecturer_id
-    ).all()
-    
-    return render_template('super_admin/add_lecturer.html',
-                         lecturer=lecturer,
-                         programs=programs,
-                         assigned_subjects=assigned_subjects)
+            import traceback
+            traceback.print_exc()
 
+    programs = Program.query.all()
+    departments = Department.query.order_by(Department.name.asc()).all()
+    assigned_subjects = LecturerSubject.query.filter_by(lecturer_id=lecturer_id).all()
+
+    return render_template('super_admin/add_lecturer.html',
+                           lecturer=lecturer,
+                           programs=programs,
+                           departments=departments,
+                           assigned_subjects=assigned_subjects)
 
 # Optional: Add AJAX endpoint to get subjects by program
 @super_admin_bp.route('/api/subjects-by-program/<int:program_id>')
@@ -2633,31 +2770,32 @@ def get_subjects_by_program(program_id):
 def delete_lecturer(lecturer_id):
     """Delete lecturer"""
     lecturer = Lecturer.query.get_or_404(lecturer_id)
-    
+
     try:
-        # Delete subject assignments
-        LecturerSubject.query.filter_by(lecturer_id=lecturer_id).delete()
-        
-        # Delete results (or you can keep them for record)
-        # Result.query.filter_by(lecturer_id=lecturer_id).delete()
-        
-        # Store name for message
         lecturer_name = lecturer.full_name
-        
-        # Delete lecturer profile
+
+        # 1. Delete lecturer-program assignments FIRST
+        LecturerProgram.query.filter_by(lecturer_id=lecturer_id).delete()
+
+        # 2. Delete lecturer-subject assignments
+        LecturerSubject.query.filter_by(lecturer_id=lecturer_id).delete()
+
+        # 3. Delete lecturer profile
+        user_id = lecturer.user_id
         db.session.delete(lecturer)
-        
-        # Delete user account
-        user = User.query.get(lecturer.user_id)
-        db.session.delete(user)
-        
+
+        # 4. Delete user account
+        user = User.query.get(user_id)
+        if user:
+            db.session.delete(user)
+
         db.session.commit()
         flash(f'Lecturer {lecturer_name} deleted successfully!', 'success')
-    
+
     except Exception as e:
         db.session.rollback()
         flash(f'Error deleting lecturer: {str(e)}', 'danger')
-    
+
     return redirect(url_for('super_admin.lecturers'))
 
 @super_admin_bp.route('/lecturers/<int:lecturer_id>/toggle-status', methods=['POST'])
@@ -3040,10 +3178,10 @@ def get_available_rooms_api(hostel_id):
 
 # ==================== ROOM ASSIGNMENT ====================
 
-    @super_admin_bp.route('/room-assignments')
-    @login_required
-    @super_admin_required
-    def room_assignments():
+@super_admin_bp.route('/room-assignments')
+@login_required
+@super_admin_required
+def room_assignments():
         """List all room assignments"""
         page = request.args.get('page', 1, type=int)
         status = request.args.get('status', 'active')

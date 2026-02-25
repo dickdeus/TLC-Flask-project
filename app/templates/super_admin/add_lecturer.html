@@ -8,7 +8,7 @@
             <div class="card shadow-sm">
                 <div class="card-header {% if lecturer %}bg-warning text-dark{% else %}bg-primary text-white{% endif %}">
                     <h4 class="mb-0">
-                        <i class="fas {% if lecturer %}fa-edit{% else %}fa-user-plus{% endif %}"></i> 
+                        <i class="fas {% if lecturer %}fa-edit{% else %}fa-user-plus{% endif %}"></i>
                         {{ 'Edit Lecturer' if lecturer else 'Add New Lecturer' }}
                     </h4>
                 </div>
@@ -25,6 +25,8 @@
                     {% endwith %}
 
                     <form method="POST" id="lecturerForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                         <div class="row">
                             <!-- User Account Information -->
                             <div class="col-md-6">
@@ -35,49 +37,35 @@
                                 {% if not lecturer %}
                                 <div class="mb-3">
                                     <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
-                                    <input type="text" 
-                                           class="form-control" 
-                                           id="username" 
-                                           name="username" 
-                                           required
-                                           placeholder="Enter username">
+                                    <input type="text" class="form-control" id="username" name="username"
+                                           required placeholder="Enter username">
                                     <small class="form-text text-muted">Used for login</small>
                                 </div>
                                 {% else %}
                                 <div class="mb-3">
                                     <label class="form-label">Username</label>
-                                    <input type="text" class="form-control" value="{{ lecturer.user.username }}" readonly>
+                                    <input type="text" class="form-control"
+                                           value="{{ lecturer.user.username if lecturer.user else '' }}" readonly>
                                     <small class="form-text text-muted">Username cannot be changed</small>
                                 </div>
                                 {% endif %}
 
                                 <div class="mb-3">
                                     <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
-                                    <input type="email" 
-                                           class="form-control" 
-                                           id="email" 
-                                           name="email" 
-                                           value="{{ lecturer.user.email if lecturer else '' }}"
-                                           required
-                                           placeholder="lecturer@tlc.ac.tz">
+                                    <input type="email" class="form-control" id="email" name="email"
+                                           value="{{ lecturer.user.email if lecturer and lecturer.user else '' }}"
+                                           required placeholder="lecturer@tlc.ac.tz">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="password" class="form-label">
                                         Password {% if not lecturer %}<span class="text-danger">*</span>{% endif %}
                                     </label>
-                                    <input type="password" 
-                                           class="form-control" 
-                                           id="password" 
-                                           name="password" 
+                                    <input type="password" class="form-control" id="password" name="password"
                                            {% if not lecturer %}required{% endif %}
-                                           placeholder="{% if lecturer %}Leave blank to keep current password{% else %}Enter password{% endif %}">
+                                           placeholder="{{ 'Leave blank to keep current password' if lecturer else 'Enter password' }}">
                                     <small class="form-text text-muted">
-                                        {% if lecturer %}
-                                            Leave blank to keep the current password
-                                        {% else %}
-                                            Minimum 6 characters
-                                        {% endif %}
+                                        {{ 'Leave blank to keep the current password' if lecturer else 'Minimum 6 characters' }}
                                     </small>
                                 </div>
                             </div>
@@ -90,31 +78,21 @@
 
                                 <div class="mb-3">
                                     <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
-                                    <input type="text" 
-                                           class="form-control" 
-                                           id="full_name" 
-                                           name="full_name" 
+                                    <input type="text" class="form-control" id="full_name" name="full_name"
                                            value="{{ lecturer.full_name if lecturer else '' }}"
-                                           required
-                                           placeholder="Dr. John Doe">
+                                           required placeholder="Dr. John Doe">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="phone" class="form-label">Phone Number</label>
-                                    <input type="tel" 
-                                           class="form-control" 
-                                           id="phone" 
-                                           name="phone" 
+                                    <input type="tel" class="form-control" id="phone" name="phone"
                                            value="{{ lecturer.phone if lecturer else '' }}"
                                            placeholder="+255 123 456 789">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="qualification" class="form-label">Qualification</label>
-                                    <input type="text" 
-                                           class="form-control" 
-                                           id="qualification" 
-                                           name="qualification" 
+                                    <input type="text" class="form-control" id="qualification" name="qualification"
                                            value="{{ lecturer.qualification if lecturer else '' }}"
                                            placeholder="e.g., PhD in Computer Science">
                                 </div>
@@ -135,20 +113,19 @@
                                     <select class="form-select" id="program_id" name="program_id" required>
                                         <option value="">Select Program</option>
                                         {% for program in programs %}
-                                        <option value="{{ program.id }}" 
+                                        <option value="{{ program.id }}"
                                                 {% if lecturer and lecturer.program_id == program.id %}selected{% endif %}>
                                             {{ program.program_name }}
                                         </option>
                                         {% endfor %}
                                     </select>
-                                    <small class="form-text text-muted">This determines which subjects can be assigned</small>
+                                    <small class="form-text text-muted">Determines which subjects are assigned</small>
                                 </div>
 
                                 <div class="mb-3">
-                                    <label for="department" class="form-label">Department</label>
-                                    <select class="form-select" id="department" name="department_id" required>
+                                    <label for="department_id" class="form-label">Department</label>
+                                    <select class="form-select" id="department_id" name="department_id">
                                         <option value="">Select Department</option>
-
                                         {% for dept in departments %}
                                         <option value="{{ dept.department_id }}"
                                             {% if lecturer and lecturer.department_id == dept.department_id %}selected{% endif %}>
@@ -156,14 +133,12 @@
                                         </option>
                                         {% endfor %}
                                     </select>
+
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="office" class="form-label">Office Location</label>
-                                    <input type="text" 
-                                           class="form-control" 
-                                           id="office" 
-                                           name="office" 
+                                    <input type="text" class="form-control" id="office" name="office"
                                            value="{{ lecturer.office if lecturer else '' }}"
                                            placeholder="e.g., Building A, Room 205">
                                 </div>
@@ -176,14 +151,14 @@
 
                                 <div class="mb-3">
                                     <label class="form-label">Program Subjects</label>
-                                    <div class="border rounded p-3 bg-light" id="subjectsContainer" style="max-height: 250px; overflow-y: auto;">
+                                    <div class="border rounded p-3 bg-light" id="subjectsContainer"
+                                         style="max-height: 250px; overflow-y: auto;">
                                         <div class="alert alert-info mb-0" id="subjectsInfo">
-                                            <i class="fas fa-info-circle"></i> 
-                                            <strong>Automatic Assignment:</strong> All subjects from the selected program will be automatically assigned to this lecturer.
+                                            <i class="fas fa-info-circle"></i>
+                                            <strong>Automatic Assignment:</strong> All subjects from the selected program
+                                            will be automatically assigned to this lecturer.
                                         </div>
-                                        <div id="subjectsList" style="display: none; margin-top: 10px;">
-                                            <!-- Subjects will be displayed here dynamically -->
-                                        </div>
+                                        <div id="subjectsList" style="display: none; margin-top: 10px;"></div>
                                     </div>
                                     <small class="form-text text-muted">
                                         <i class="fas fa-magic"></i> Subjects are automatically assigned based on the selected program
@@ -200,13 +175,19 @@
                                     <i class="fas fa-info-circle"></i> Additional Information
                                 </h5>
                                 <div class="alert alert-info">
-                                    <p class="mb-1"><strong>Created:</strong> {{ lecturer.user.created_at.strftime('%B %d, %Y at %H:%M') if lecturer.user.created_at else 'N/A' }}</p>
-                                    <p class="mb-1"><strong>Last Updated:</strong> {{ lecturer.user.updated_at.strftime('%B %d, %Y at %H:%M') if lecturer.user.updated_at else 'N/A' }}</p>
-                                    <p class="mb-0"><strong>Status:</strong> 
-                                        {% if lecturer.user.is_active %}
+                                    <p class="mb-1"><strong>Created:</strong>
+                                        {{ lecturer.user.created_at.strftime('%B %d, %Y at %H:%M') if lecturer.user and lecturer.user.created_at else 'N/A' }}
+                                    </p>
+                                    <p class="mb-1"><strong>Last Updated:</strong>
+                                        {{ lecturer.user.updated_at.strftime('%B %d, %Y at %H:%M') if lecturer.user and lecturer.user.updated_at else 'N/A' }}
+                                    </p>
+                                    <p class="mb-0"><strong>Status:</strong>
+                                        {% if lecturer.user and lecturer.user.is_active %}
                                             <span class="badge bg-success">Active</span>
-                                        {% else %}
+                                        {% elif lecturer.user %}
                                             <span class="badge bg-danger">Inactive</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">No Account</span>
                                         {% endif %}
                                     </p>
                                 </div>
@@ -230,44 +211,35 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const programSelect = document.getElementById('program_id');
     const subjectsList = document.getElementById('subjectsList');
     const subjectsInfo = document.getElementById('subjectsInfo');
-    
-    // Fetch subjects when program changes
-    programSelect.addEventListener('change', function() {
-        const programId = this.value;
-        
+
+    function loadSubjects(programId) {
         if (!programId) {
             subjectsList.style.display = 'none';
             subjectsInfo.innerHTML = '<i class="fas fa-info-circle"></i> <strong>Automatic Assignment:</strong> All subjects from the selected program will be automatically assigned to this lecturer.';
             return;
         }
-        
-        // Fetch subjects for the selected program
+
         fetch(`/super_admin/api/subjects-by-program/${programId}`)
             .then(response => response.json())
             .then(subjects => {
                 if (subjects.length === 0) {
-                    subjectsInfo.innerHTML = '<i class="fas fa-exclamation-triangle text-warning"></i> <strong>No subjects found</strong> for this program. Please add subjects to this program first.';
+                    subjectsInfo.innerHTML = '<i class="fas fa-exclamation-triangle text-warning"></i> <strong>No subjects found</strong> for this program. Please add subjects first.';
                     subjectsList.style.display = 'none';
                 } else {
-                    subjectsInfo.innerHTML = `<i class="fas fa-check-circle text-success"></i> <strong>${subjects.length} subject(s)</strong> will be automatically assigned from this program.`;
-                    
-                    // Display the subjects list
+                    subjectsInfo.innerHTML = `<i class="fas fa-check-circle text-success"></i> <strong>${subjects.length} subject(s)</strong> will be automatically assigned.`;
                     let html = '<div class="mt-2"><small class="text-muted fw-bold">Subjects to be assigned:</small><ul class="list-unstyled mt-2">';
                     subjects.forEach(subject => {
-                        html += `
-                            <li class="mb-1">
-                                <i class="fas fa-book text-primary"></i> 
-                                <strong>${subject.subject_name}</strong> 
-                                <span class="badge bg-secondary">${subject.subject_code}</span>
-                            </li>
-                        `;
+                        html += `<li class="mb-1">
+                            <i class="fas fa-book text-primary"></i>
+                            <strong>${subject.subject_name}</strong>
+                            <span class="badge bg-secondary">${subject.subject_code}</span>
+                        </li>`;
                     });
                     html += '</ul></div>';
-                    
                     subjectsList.innerHTML = html;
                     subjectsList.style.display = 'block';
                 }
@@ -277,11 +249,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 subjectsInfo.innerHTML = '<i class="fas fa-exclamation-circle text-danger"></i> <strong>Error loading subjects.</strong> Please try again.';
                 subjectsList.style.display = 'none';
             });
+    }
+
+    programSelect.addEventListener('change', function () {
+        loadSubjects(this.value);
     });
-    
-    // Trigger on page load if editing and program is already selected
+
+    // Auto-load on edit page if program already selected
     {% if lecturer and lecturer.program_id %}
-    programSelect.dispatchEvent(new Event('change'));
+    loadSubjects('{{ lecturer.program_id }}');
     {% endif %}
 });
 </script>

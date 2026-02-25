@@ -180,7 +180,7 @@ def my_programs():
 @login_required
 @lecturer_required
 def available_programs():
-    """View programs available to add (from same department)"""
+    """View available programs in lecturer's department"""
     lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
     
     if not lecturer_info:
@@ -191,6 +191,11 @@ def available_programs():
         flash("You must be assigned to a department first.", "warning")
         return redirect(url_for('lecturer.dashboard'))
     
+    # Get all programs in the same department
+    all_department_programs = Program.query.filter_by(
+        department=lecturer_info.department
+    ).all()
+    
     # Get programs already assigned to this lecturer
     assigned_program_ids = [
         a.program_id for a in LecturerProgram.query.filter_by(
@@ -198,26 +203,47 @@ def available_programs():
         ).all()
     ]
     
-    # Get all programs in the same department that are NOT already assigned
-    available_programs = Program.query.filter(
-        Program.department == lecturer_info.department,
-        ~Program.id.in_(assigned_program_ids) if assigned_program_ids else True
-    ).all()
+    # Get programs assigned to other lecturers
+    assigned_to_others = {}
+    for assignment in LecturerProgram.query.filter(
+        LecturerProgram.lecturer_id != lecturer_info.lecturer_id
+    ).all():
+        if assignment.program_id not in assigned_program_ids:
+            other_lecturer = Lecturer.query.get(assignment.lecturer_id)
+            assigned_to_others[assignment.program_id] = other_lecturer.full_name if other_lecturer else "Unknown Lecturer"
     
-    # Get subject count for each program
+    # Build program info with availability status
     program_info = []
-    for program in available_programs:
+    for program in all_department_programs:
         subject_count = ProgramSubject.query.filter_by(program_id=program.id).count()
         student_count = Student.query.filter_by(program_id=program.id).count()
+        
+        # Determine availability status
+        if program.id in assigned_program_ids:
+            status = "already_assigned"
+            status_text = "Already Assigned"
+            status_class = "success"
+        elif program.id in assigned_to_others:
+            status = "assigned_to_other"
+            status_text = f"Assigned to {assigned_to_others[program.id]}"
+            status_class = "danger"
+        else:
+            status = "available"
+            status_text = "Available"
+            status_class = "primary"
         
         program_info.append({
             'program': program,
             'subject_count': subject_count,
-            'student_count': student_count
+            'student_count': student_count,
+            'status': status,
+            'status_text': status_text,
+            'status_class': status_class,
+            'can_add': status == 'available'
         })
     
     return render_template('lecturer/available_programs.html',
-                         lecturer_info=lecturer_info,
+                         lecturer_department=lecturer_info.department,
                          program_info=program_info)
 
 @lecturer_bp.route('/programs/add/<int:program_id>', methods=['POST'])
@@ -231,6 +257,10 @@ def add_program(program_id):
         flash("Lecturer profile not found.", "danger")
         return redirect(url_for('main.index'))
     
+    if not lecturer_info.department:
+        flash("You must be assigned to a department first.", "warning")
+        return redirect(url_for('lecturer.available_programs'))
+    
     program = Program.query.get_or_404(program_id)
     
     # Verify program is in same department
@@ -238,34 +268,48 @@ def add_program(program_id):
         flash("You can only add programs from your department.", "danger")
         return redirect(url_for('lecturer.available_programs'))
     
-    # Check if already assigned
-    existing = LecturerProgram.query.filter_by(
-        lecturer_id=lecturer_info.lecturer_id,
+    # Check if program is already assigned to ANY lecturer
+    existing_assignment = LecturerProgram.query.filter_by(
         program_id=program_id
     ).first()
     
-    if existing:
-        flash("You are already teaching this program.", "warning")
-        return redirect(url_for('lecturer.my_programs'))
+    if existing_assignment:
+        if existing_assignment.lecturer_id == lecturer_info.lecturer_id:
+            flash("You are already teaching this program.", "warning")
+        else:
+            # Get the other lecturer's name for better error message
+            other_lecturer = Lecturer.query.get(existing_assignment.lecturer_id)
+            other_name = other_lecturer.full_name if other_lecturer else "Another lecturer"
+            flash(f"This program is already assigned to {other_name}. Each program can only be assigned to one lecturer.", "danger")
+        return redirect(url_for('lecturer.available_programs'))
+    
+    # Check if lecturer already has maximum programs (optional: limit to 5 programs)
+    current_assignments = LecturerProgram.query.filter_by(
+        lecturer_id=lecturer_info.lecturer_id
+    ).count()
+    
+    if current_assignments >= 5:
+        flash("You have reached the maximum limit of 5 programs. Please remove a program before adding a new one.", "warning")
+        return redirect(url_for('lecturer.available_programs'))
     
     try:
         # Create new assignment
-        assignment = LecturerProgram(
+        new_assignment = LecturerProgram(
             lecturer_id=lecturer_info.lecturer_id,
             program_id=program_id,
             is_primary=False,
             assigned_by_id=current_user.user_id
         )
-        db.session.add(assignment)
+        db.session.add(new_assignment)
         db.session.commit()
         
-        flash(f'Program "{program.program_name}" added successfully!', 'success')
+        flash(f"Successfully added {program.program_name} to your teaching assignments!", "success")
+        return redirect(url_for('lecturer.my_programs'))
         
     except Exception as e:
         db.session.rollback()
-        flash(f'Error adding program: {str(e)}', 'danger')
-    
-    return redirect(url_for('lecturer.my_programs'))
+        flash(f"Error adding program: {str(e)}", "danger")
+        return redirect(url_for('lecturer.available_programs'))
 
 @lecturer_bp.route('/programs/remove/<int:program_id>', methods=['POST'])
 @login_required
@@ -592,6 +636,7 @@ def student_detail(student_id):
     """View detailed student information and results"""
     lecturer_info = Lecturer.query.filter_by(user_id=current_user.user_id).first()
     student = Student.query.get_or_404(student_id)
+    comments = request.form.get('comments', '').strip()
     
     # Get program subject IDs
     if lecturer_info.program_id:
@@ -643,6 +688,8 @@ def results():
     page = request.args.get('page', 1, type=int)
     subject_id = request.args.get('subject', type=int)
     student_search = request.args.get('student', '')
+    comments = request.form.get('comments', '').strip()
+
     
     # Get program subjects
     if lecturer_info.program_id:
@@ -698,6 +745,7 @@ def add_result():
         subject_id = request.form.get('subject_id', type=int)
         score = float(request.form.get('score'))
         exam_date_str = request.form.get('exam_date')
+        comments = request.form.get('comments', '').strip()
         
         # Validate score
         if score < 0 or score > 100:
@@ -745,6 +793,7 @@ def add_result():
             existing.score = score
             existing.grade = get_grade(score)
             existing.exam_date = exam_date
+            existing.comments = comments  # ADD THIS
             flash('Result updated successfully!', 'success')
         else:
             # Create new result
@@ -754,7 +803,8 @@ def add_result():
                 lecturer_id=lecturer_info.lecturer_id,
                 score=score,
                 grade=get_grade(score),
-                exam_date=exam_date
+                exam_date=exam_date,
+                comments=comments  # ADD THIS
             )
             db.session.add(result)
             flash('Result added successfully!', 'success')
@@ -788,6 +838,7 @@ def add_result():
     
     return render_template('lecturer/add_result.html', 
                          subjects=subjects,
+                         comments=comments,
                          students=students)
 
 
@@ -844,19 +895,25 @@ def bulk_add_results(subject_id):
                         ).first()
                         
                         if existing:
+                            # Update existing result
                             existing.score = score
                             existing.grade = get_grade(score)
                             existing.exam_date = exam_date
+                            existing.comments = comments  # ADD THIS
+                            flash('Result updated successfully!', 'success')
                         else:
+                            # Create new result
                             result = Result(
                                 student_id=student_id,
                                 subject_id=subject_id,
                                 lecturer_id=lecturer_info.lecturer_id,
                                 score=score,
                                 grade=get_grade(score),
-                                exam_date=exam_date
+                                exam_date=exam_date,
+                                comments=comments  # ADD THIS
                             )
                             db.session.add(result)
+                            flash('Result added successfully!', 'success')
                         
                         success_count += 1
                     except (ValueError, TypeError):

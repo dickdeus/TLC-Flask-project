@@ -19,6 +19,7 @@
             
             <form method="POST" action="{{ url_for('payment.payment_delete', payment_id=payment.payment_id) }}" 
                   style="display: inline;" onsubmit="return confirm('Are you sure? This will reverse the payment and update the invoice.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-danger">
                     <i class="fas fa-trash"></i> Delete
                 </button>
